@@ -66,9 +66,7 @@ import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
-import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccessContainer
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -97,10 +95,12 @@ fun ChallengeSessionScreen(
 
     val question = session.questions[session.currentIndex]
     val progressFraction = (session.currentIndex.toFloat()) / session.questions.size.toFloat()
+    val semantic = LocalAppSemanticColors.current
 
     // Estados locales por pregunta (se reinician al cambiar de pregunta)
     var answered by remember(question.id) { mutableStateOf(false) }
     var wasCorrect by remember(question.id) { mutableStateOf(false) }
+    var selectedOption by remember(question.id) { mutableStateOf<String?>(null) }
     var feedbackBannerText by remember(question.id) { mutableStateOf<String?>(null) }
 
     // Estado para escritura
@@ -160,6 +160,8 @@ fun ChallengeSessionScreen(
                                 .fillMaxWidth()
                                 .height(7.dp)
                                 .clip(RoundedCornerShape(999.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant,
                             strokeCap = StrokeCap.Round
                         )
                     }
@@ -184,23 +186,16 @@ fun ChallengeSessionScreen(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             // Tipo de reto
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer
             ) {
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
-                ) {
-                    Text(
-                        text = "${question.type.labelEs} · ${question.type.skillEs}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                    )
-                }
-                VerifiedSourceChip(sourceIds = question.sourceIds)
+                Text(
+                    text = "${question.type.labelEs} · ${question.type.skillEs}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                )
             }
 
             when (question) {
@@ -255,17 +250,37 @@ fun ChallengeSessionScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         question.options.forEach { option ->
                             val isCorrectOpt = option == question.correctOption
+                            val isWrongSelection = answered && option == selectedOption && !isCorrectOpt
                             val btnColors = when {
                                 answered && isCorrectOpt -> ButtonDefaults.outlinedButtonColors(
-                                    containerColor = ForestSuccessContainer,
-                                    contentColor = ForestSuccess
+                                    containerColor = semantic.successContainer,
+                                    contentColor = semantic.onSuccessContainer,
+                                    disabledContainerColor = semantic.successContainer,
+                                    disabledContentColor = semantic.onSuccessContainer
                                 )
-                                else -> ButtonDefaults.outlinedButtonColors()
+                                isWrongSelection -> ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                                    disabledContainerColor = MaterialTheme.colorScheme.errorContainer,
+                                    disabledContentColor = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                else -> ButtonDefaults.outlinedButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surface,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            val btnBorder = when {
+                                answered && isCorrectOpt -> BorderStroke(1.5.dp, semantic.success)
+                                isWrongSelection -> BorderStroke(1.5.dp, MaterialTheme.colorScheme.error)
+                                else -> BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                             }
                             OutlinedButton(
                                 onClick = {
                                     if (!answered) {
                                         val ok = option == question.correctOption
+                                        selectedOption = option
                                         answered = true
                                         wasCorrect = ok
                                         feedbackBannerText = if (ok) "¡Correcto! +12 XP"
@@ -277,12 +292,13 @@ fun ChallengeSessionScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(14.dp),
                                 colors = btnColors,
+                                border = btnBorder,
                                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
                             ) {
                                 Text(
                                     text = option,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium,
+                                    fontWeight = if (answered && (isCorrectOpt || isWrongSelection)) FontWeight.SemiBold else FontWeight.Medium,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -318,11 +334,12 @@ fun ChallengeSessionScreen(
                     if (showHint) {
                         Surface(
                             shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                            color = MaterialTheme.colorScheme.tertiaryContainer
                         ) {
                             Text(
                                 text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
                                 style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.padding(10.dp)
                             )
                         }
@@ -554,7 +571,10 @@ fun ChallengeSessionScreen(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             colors = if (audioState.isListening) {
-                                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                                ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.tertiary,
+                                    contentColor = MaterialTheme.colorScheme.onTertiary
+                                )
                             } else {
                                 ButtonDefaults.buttonColors()
                             },
@@ -575,7 +595,8 @@ fun ChallengeSessionScreen(
                             Text(
                                 text = msg,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.secondary
+                                color = if (audioState.isListening) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.error
                             )
                         }
 
@@ -623,12 +644,20 @@ fun ChallengeSessionScreen(
 
             // Panel de retroalimentación lingüística + botón Siguiente
             if (answered) {
+                val panelContainer = if (wasCorrect) semantic.successContainer
+                else MaterialTheme.colorScheme.errorContainer
+                val panelContent = if (wasCorrect) semantic.onSuccessContainer
+                else MaterialTheme.colorScheme.onErrorContainer
+                val panelIconTint = if (wasCorrect) semantic.success
+                else MaterialTheme.colorScheme.error
+
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
-                        containerColor = if (wasCorrect) ForestSuccessContainer
-                        else MaterialTheme.colorScheme.secondaryContainer
-                    )
+                        containerColor = panelContainer,
+                        contentColor = panelContent
+                    ),
+                    border = BorderStroke(1.dp, panelIconTint.copy(alpha = 0.5f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -643,17 +672,18 @@ fun ChallengeSessionScreen(
                             Icon(
                                 imageVector = if (wasCorrect) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
                                 contentDescription = null,
-                                tint = if (wasCorrect) ForestSuccess else MaterialTheme.colorScheme.secondary
+                                tint = panelIconTint
                             )
                             Text(
                                 text = feedbackBannerText ?: if (wasCorrect) "¡Correcto!" else "Revisa la regla",
                                 style = MaterialTheme.typography.titleMedium,
-                                color = if (wasCorrect) ForestSuccess else MaterialTheme.colorScheme.onSecondaryContainer
+                                color = panelContent
                             )
                         }
                         Text(
                             text = question.explanationEs,
-                            style = MaterialTheme.typography.bodyMedium
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = panelContent
                         )
                         Button(
                             onClick = {

@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +54,7 @@ fun ProgressScreen(
     val totalVocab = CurriculumRepository.allVocabItems.size
     val seenVocab = progress.srsItems.size
     val masteredVocab = progress.srsItems.values.count { it.box >= 3 }
+    val semantic = LocalAppSemanticColors.current
 
     Scaffold(
         modifier = modifier,
@@ -153,7 +154,8 @@ fun ProgressScreen(
                                         .fillMaxWidth()
                                         .height(6.dp)
                                         .clip(RoundedCornerShape(999.dp)),
-                                    color = if (boxIdx >= 3) ForestSuccess else MaterialTheme.colorScheme.primary,
+                                    color = if (boxIdx >= 3) semantic.success else MaterialTheme.colorScheme.primary,
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                                     strokeCap = StrokeCap.Round
                                 )
                             }
@@ -179,8 +181,8 @@ fun ProgressScreen(
                     ),
                     border = BorderStroke(
                         1.dp,
-                        if (ach.unlocked) ForestSuccess.copy(alpha = 0.55f)
-                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
+                        if (ach.unlocked) semantic.success.copy(alpha = 0.6f)
+                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
                     )
                 ) {
                     Row(
@@ -216,7 +218,7 @@ fun ProgressScreen(
                         Text(
                             text = ach.progressLabel,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (ach.unlocked) ForestSuccess else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (ach.unlocked) semantic.success else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

@@ -75,16 +75,16 @@ fun RevealableTranslationRow(
             text = if (revealed) translation else placeholder,
             style = textStyle,
             color = if (revealed) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f)
         )
         Spacer(Modifier.width(8.dp))
         Surface(
             onClick = { revealed = !revealed },
             shape = RoundedCornerShape(10.dp),
-            color = if (revealed) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            color = if (revealed) MaterialTheme.colorScheme.primaryContainer
             else MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
@@ -94,13 +94,15 @@ fun RevealableTranslationRow(
                 Icon(
                     imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                     contentDescription = if (revealed) "Ocultar traducción" else "Mostrar traducción",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (revealed) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
                     text = if (revealed) "Ocultar" else "Ver",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = if (revealed) MaterialTheme.colorScheme.onPrimaryContainer
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -372,7 +374,7 @@ fun IntegratedCyrillicKeyboard(
                         .height(40.dp)
                         .clickable { onClear() },
                     shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
+                    color = MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Row(
                         horizontalArrangement = Arrangement.Center,
@@ -381,7 +383,7 @@ fun IntegratedCyrillicKeyboard(
                         Text(
                             text = "Borrar todo",
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

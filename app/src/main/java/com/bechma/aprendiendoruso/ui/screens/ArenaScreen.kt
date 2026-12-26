@@ -131,7 +131,10 @@ fun ArenaScreen(
                     .fillMaxWidth()
                     .clickable { onLaunchDailyChallenge() },
                 shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondary)
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                )
             ) {
                 Row(
                     modifier = Modifier
@@ -141,12 +144,12 @@ fun ArenaScreen(
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.16f)
+                        color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
                     ) {
                         Icon(
                             imageVector = Icons.Filled.AutoAwesome,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondary,
+                            tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier
                                 .padding(10.dp)
                                 .size(24.dp)
@@ -157,18 +160,18 @@ fun ArenaScreen(
                         Text(
                             text = "Reto Diario Inteligente (SRS)",
                             style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSecondary
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                         Text(
                             text = "Mezcla tus palabras pendientes en audio, escritura cirílica y voz.",
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSecondary.copy(alpha = 0.88f)
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
                         )
                     }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSecondary
+                        tint = MaterialTheme.colorScheme.onPrimary
                     )
                 }
             }

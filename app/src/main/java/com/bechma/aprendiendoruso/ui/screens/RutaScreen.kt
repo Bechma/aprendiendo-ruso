@@ -45,8 +45,7 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.LearningUnit
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
-import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @Composable
 fun RutaScreen(
@@ -109,7 +108,7 @@ fun RutaScreen(
                                 Icon(
                                     imageVector = Icons.Filled.LocalFireDepartment,
                                     contentDescription = "Racha",
-                                    tint = MaterialTheme.colorScheme.tertiaryContainer,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                                 Text(
@@ -127,8 +126,8 @@ fun RutaScreen(
                             .fillMaxWidth()
                             .height(8.dp)
                             .clip(RoundedCornerShape(999.dp)),
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.24f),
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.28f),
                         strokeCap = StrokeCap.Round
                     )
                 }
@@ -140,9 +139,10 @@ fun RutaScreen(
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.7f)
+                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.3f))
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f))
             ) {
                 Row(
                     modifier = Modifier
@@ -236,10 +236,11 @@ private fun UnitRoadmapCard(
     onOpenUnit: () -> Unit,
     onPlayUnit: () -> Unit
 ) {
+    val semantic = LocalAppSemanticColors.current
     val containerColor = when {
         completed -> MaterialTheme.colorScheme.surface
         unlocked -> MaterialTheme.colorScheme.surface
-        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+        else -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
     }
 
     Card(
@@ -248,9 +249,9 @@ private fun UnitRoadmapCard(
         border = BorderStroke(
             width = if (completed) 1.5.dp else 1.dp,
             color = when {
-                completed -> ForestSuccess.copy(alpha = 0.6f)
-                unlocked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)
-                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)
+                completed -> semantic.success.copy(alpha = 0.65f)
+                unlocked -> MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)
             }
         )
     ) {
@@ -288,13 +289,13 @@ private fun UnitRoadmapCard(
                         Icon(
                             imageVector = Icons.Filled.CheckCircle,
                             contentDescription = "Completada",
-                            tint = ForestSuccess,
+                            tint = semantic.success,
                             modifier = Modifier.size(18.dp)
                         )
                         Text(
                             text = "Completada",
                             style = MaterialTheme.typography.labelMedium,
-                            color = ForestSuccess
+                            color = semantic.success
                         )
                     }
                     !unlocked -> Row(
@@ -346,7 +347,8 @@ private fun UnitRoadmapCard(
                             .weight(1f)
                             .height(6.dp)
                             .clip(RoundedCornerShape(999.dp)),
-                        color = if (completed) ForestSuccess else MaterialTheme.colorScheme.primary,
+                        color = if (completed) semantic.success else MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
                         strokeCap = StrokeCap.Round
                     )
                     Text(
@@ -359,39 +361,37 @@ private fun UnitRoadmapCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                VerifiedSourceChip(sourceIds = unit.sourceIds)
-                Spacer(Modifier.width(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = onOpenUnit,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.MenuBook,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Estudiar", style = MaterialTheme.typography.labelMedium)
-                    }
-                    FilledTonalButton(
-                        onClick = onPlayUnit,
-                        enabled = unlocked,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.PlayArrow,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text("Reto", style = MaterialTheme.typography.labelMedium)
-                    }
+                OutlinedButton(
+                    onClick = onOpenUnit,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Estudiar", style = MaterialTheme.typography.labelMedium)
+                }
+                FilledTonalButton(
+                    onClick = onPlayUnit,
+                    enabled = unlocked,
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Reto", style = MaterialTheme.typography.labelMedium)
                 }
             }
         }

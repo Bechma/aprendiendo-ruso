@@ -65,7 +65,7 @@ import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.data.model.ReferenceCategory
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -373,7 +373,8 @@ private fun OpenDataImportTab(
             Card(
                 shape = RoundedCornerShape(16.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             ) {
                 Row(
@@ -569,10 +570,11 @@ private fun OpenEntryCard(
                         shape = RoundedCornerShape(10.dp),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
+                        val semantic = LocalAppSemanticColors.current
                         Icon(
                             imageVector = if (isSaved) Icons.Filled.Check else Icons.Filled.Add,
                             contentDescription = null,
-                            tint = if (isSaved) ForestSuccess else MaterialTheme.colorScheme.primary,
+                            tint = if (isSaved) semantic.success else MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(16.dp)
                         )
                         Spacer(Modifier.width(4.dp))
@@ -583,7 +585,7 @@ private fun OpenEntryCard(
                         Icon(
                             imageVector = Icons.Filled.DeleteOutline,
                             contentDescription = "Quitar del mazo",
-                            tint = MaterialTheme.colorScheme.secondary
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

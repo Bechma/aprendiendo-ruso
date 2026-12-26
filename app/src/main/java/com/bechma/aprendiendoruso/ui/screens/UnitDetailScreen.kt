@@ -49,8 +49,7 @@ import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
-import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -148,7 +147,8 @@ fun UnitDetailScreen(
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         ) {
                             Column(
@@ -175,7 +175,8 @@ fun UnitDetailScreen(
                                         )
                                         Text(
                                             text = goal,
-                                            style = MaterialTheme.typography.bodyMedium
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
                                         )
                                     }
                                 }
@@ -236,7 +237,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                color = MaterialTheme.colorScheme.tertiaryContainer
             ) {
                 Column(modifier = Modifier.padding(12.dp)) {
                     Text(
@@ -295,7 +296,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                                 text = row.russian,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.secondary,
+                                color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f)
                             )
                             Text(
@@ -308,8 +309,6 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                     }
                 }
             }
-
-            VerifiedSourceChip(sourceIds = concept.sourceIds)
         }
     }
 }
@@ -324,6 +323,7 @@ private fun VocabStudyCard(
     onSpeakExample: () -> Unit,
     onSpeakExampleSlow: () -> Unit
 ) {
+    val semantic = LocalAppSemanticColors.current
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -354,13 +354,13 @@ private fun VocabStudyCard(
                 }
                 Surface(
                     shape = RoundedCornerShape(8.dp),
-                    color = if (srsBox >= 3) ForestSuccess.copy(alpha = 0.16f)
+                    color = if (srsBox >= 3) semantic.successContainer
                     else MaterialTheme.colorScheme.surfaceVariant
                 ) {
                     Text(
                         text = "${item.partOfSpeech.labelEs} · SRS $srsBox/5",
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (srsBox >= 3) ForestSuccess else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (srsBox >= 3) semantic.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                     )
                 }
@@ -432,8 +432,6 @@ private fun VocabStudyCard(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-
-            VerifiedSourceChip(sourceIds = item.sourceIds)
         }
     }
 }

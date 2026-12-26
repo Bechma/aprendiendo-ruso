@@ -42,7 +42,6 @@ import com.bechma.aprendiendoruso.data.model.CyrillicLetter
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
-import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
 
 @Composable
 fun AlphabetScreen(
@@ -355,7 +354,8 @@ private fun SelectedLetterSpotlightCard(
                     Text(
                         text = letter.exampleSentenceRuStressed,
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     RevealableTranslationRow(
                         translation = letter.exampleSentenceEs,
@@ -365,8 +365,6 @@ private fun SelectedLetterSpotlightCard(
                     )
                 }
             }
-
-            VerifiedSourceChip(sourceIds = letter.sourceIds)
         }
     }
 }
@@ -380,11 +378,16 @@ private fun LetterTile(
 ) {
     val bg = when {
         selected -> MaterialTheme.colorScheme.primary
-        letter.isVowel -> MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
-        letter.isSign -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+        letter.isVowel -> MaterialTheme.colorScheme.secondaryContainer
+        letter.isSign -> MaterialTheme.colorScheme.tertiaryContainer
         else -> MaterialTheme.colorScheme.surface
     }
-    val fg = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+    val fg = when {
+        selected -> MaterialTheme.colorScheme.onPrimary
+        letter.isVowel -> MaterialTheme.colorScheme.onSecondaryContainer
+        letter.isSign -> MaterialTheme.colorScheme.onTertiaryContainer
+        else -> MaterialTheme.colorScheme.onSurface
+    }
 
     Surface(
         modifier = modifier.clickable { onClick() },

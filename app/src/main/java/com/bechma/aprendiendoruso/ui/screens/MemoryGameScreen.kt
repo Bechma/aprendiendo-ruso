@@ -40,8 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.domain.MemoryCard
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
-import com.bechma.aprendiendoruso.ui.theme.ForestSuccessContainer
+import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import kotlinx.coroutines.delay
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +57,7 @@ fun MemoryGameScreen(
     var moves by remember(deck) { mutableIntStateOf(0) }
     var elapsedSeconds by remember(deck) { mutableIntStateOf(0) }
     var finishedReported by remember(deck) { mutableStateOf(false) }
+    val semantic = LocalAppSemanticColors.current
 
     val totalPairs = deck.size / 2
     val isWon = totalPairs > 0 && matchedPairIds.size == totalPairs
@@ -136,7 +136,11 @@ fun MemoryGameScreen(
             if (isWon) {
                 Card(
                     shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = ForestSuccessContainer)
+                    colors = CardDefaults.cardColors(
+                        containerColor = semantic.successContainer,
+                        contentColor = semantic.onSuccessContainer
+                    ),
+                    border = BorderStroke(1.dp, semantic.success.copy(alpha = 0.5f))
                 ) {
                     Column(
                         modifier = Modifier
@@ -148,11 +152,12 @@ fun MemoryGameScreen(
                         Text(
                             text = "¡Отли́чно! Tablero completado",
                             style = MaterialTheme.typography.titleLarge,
-                            color = ForestSuccess
+                            color = semantic.onSuccessContainer
                         )
                         Text(
                             text = "Completaste las $totalPairs parejas en $moves intentos y $elapsedSeconds segundos.",
                             style = MaterialTheme.typography.bodyMedium,
+                            color = semantic.onSuccessContainer,
                             textAlign = TextAlign.Center
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -193,14 +198,14 @@ fun MemoryGameScreen(
                                     },
                                 shape = RoundedCornerShape(14.dp),
                                 color = when {
-                                    isMatched -> ForestSuccessContainer
+                                    isMatched -> semantic.successContainer
                                     isRevealed && card.isRussian -> MaterialTheme.colorScheme.primaryContainer
                                     isRevealed -> MaterialTheme.colorScheme.tertiaryContainer
                                     else -> MaterialTheme.colorScheme.primary
                                 },
                                 border = BorderStroke(
                                     1.dp,
-                                    if (isMatched) ForestSuccess else MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
+                                    if (isMatched) semantic.success else MaterialTheme.colorScheme.outline.copy(alpha = 0.45f)
                                 )
                             ) {
                                 Box(
@@ -210,6 +215,11 @@ fun MemoryGameScreen(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     if (isRevealed) {
+                                        val titleColor = when {
+                                            isMatched -> semantic.onSuccessContainer
+                                            card.isRussian -> MaterialTheme.colorScheme.onPrimaryContainer
+                                            else -> MaterialTheme.colorScheme.onTertiaryContainer
+                                        }
                                         Column(
                                             horizontalAlignment = Alignment.CenterHorizontally,
                                             verticalArrangement = Arrangement.Center
@@ -219,8 +229,7 @@ fun MemoryGameScreen(
                                                 style = MaterialTheme.typography.titleMedium,
                                                 fontWeight = FontWeight.Bold,
                                                 textAlign = TextAlign.Center,
-                                                color = if (isMatched) ForestSuccess
-                                                else MaterialTheme.colorScheme.onSurface
+                                                color = titleColor
                                             )
                                             card.subLabel?.let { sub ->
                                                 Spacer(Modifier.height(2.dp))
@@ -228,7 +237,7 @@ fun MemoryGameScreen(
                                                     text = sub,
                                                     style = MaterialTheme.typography.labelMedium,
                                                     textAlign = TextAlign.Center,
-                                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    color = titleColor.copy(alpha = 0.82f)
                                                 )
                                             }
                                         }
@@ -236,7 +245,7 @@ fun MemoryGameScreen(
                                         Text(
                                             text = "РУ",
                                             style = MaterialTheme.typography.titleLarge,
-                                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                                            color = MaterialTheme.colorScheme.onPrimary
                                         )
                                     }
                                 }

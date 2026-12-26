@@ -300,7 +300,7 @@ private fun SelectedLetterSpotlightCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Palabra: ${letter.exampleWordStressed}",
+                        text = letter.exampleWordStressed,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -321,7 +321,7 @@ private fun SelectedLetterSpotlightCard(
                 translation = "«${letter.exampleSpanish}»",
                 resetKey = "letter_word_${letter.order}",
                 hideByDefault = hideTranslationsByDefault,
-                placeholder = "Traducción de la palabra oculta"
+                placeholder = "Traducción oculta"
             )
 
             Surface(
@@ -333,7 +333,7 @@ private fun SelectedLetterSpotlightCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -341,27 +341,22 @@ private fun SelectedLetterSpotlightCard(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Escuchar frase de ejemplo",
+                            contentDescription = "Escuchar frase",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.height(16.dp)
+                            modifier = Modifier.height(18.dp)
                         )
                         Text(
-                            text = "Uso en una frase (pulsa para escuchar):",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary
+                            text = letter.exampleSentenceRuStressed,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
-                        text = letter.exampleSentenceRuStressed,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                     RevealableTranslationRow(
                         translation = letter.exampleSentenceEs,
                         resetKey = "letter_sent_${letter.order}",
                         hideByDefault = hideTranslationsByDefault,
-                        placeholder = "Traducción de la frase oculta"
+                        placeholder = "Traducción oculta"
                     )
                 }
             }

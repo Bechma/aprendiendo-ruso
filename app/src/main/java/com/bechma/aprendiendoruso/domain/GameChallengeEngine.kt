@@ -287,7 +287,7 @@ object GameChallengeEngine {
                         explanationEs = buildString {
                             append("${entry.russianStressed} = «${entry.translation}» (${entry.license}).")
                             entry.exampleSentenceRu?.let { ex ->
-                                append("\nEjemplo en frase: «$ex»")
+                                append("\n«$ex»")
                                 entry.exampleSentenceTranslation?.let { tr -> append(" ($tr)") }
                             }
                         },
@@ -419,7 +419,7 @@ object GameChallengeEngine {
             options = (listOf(item.spanish) + distractors).shuffled(random),
             correctOption = item.spanish,
             audioTextRu = item.russianPlain,
-            explanationEs = "${item.russianStressed} (${item.ipa}) = «${item.spanish}».\nEjemplo en frase: «${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
+            explanationEs = "${item.russianStressed} (${item.ipa}) = «${item.spanish}».\n«${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
             sourceIds = item.sourceIds
         )
     }
@@ -446,7 +446,7 @@ object GameChallengeEngine {
             options = (listOf(correctLabel) + distractors).shuffled(random),
             correctOption = correctLabel,
             audioTextRu = item.russianPlain,
-            explanationEs = "Escuchaste: ${item.russianStressed} ${item.ipa} — «${item.spanish}».\nEjemplo en frase: «${item.exampleRuStressed}» (${item.exampleEs}).",
+            explanationEs = "Escuchaste: ${item.russianStressed} ${item.ipa} — «${item.spanish}».\n«${item.exampleRuStressed}» (${item.exampleEs}).",
             sourceIds = item.sourceIds
         )
     }
@@ -464,7 +464,7 @@ object GameChallengeEngine {
             expectedRuPlain = cleanTarget,
             acceptedAnswers = listOf(cleanTarget, cleanStressed),
             audioTextRu = cleanTarget,
-            explanationEs = "Forma correcta: $cleanStressed (${item.ipa}).\nEjemplo en frase: «${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
+            explanationEs = "Forma correcta: $cleanStressed (${item.ipa}).\n«${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
             sourceIds = item.sourceIds
         )
     }

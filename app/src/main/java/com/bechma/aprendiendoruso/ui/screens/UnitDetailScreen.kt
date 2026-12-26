@@ -397,27 +397,22 @@ private fun VocabStudyCard(
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Escuchar frase de ejemplo",
+                            contentDescription = "Escuchar frase",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Text(
-                            text = "Uso en una frase:",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            text = item.exampleRuStressed,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                    Text(
-                        text = item.exampleRuStressed,
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold
-                    )
                     RevealableTranslationRow(
                         translation = item.exampleEs,
                         resetKey = "vocab_sent_${item.id}",
                         hideByDefault = hideTranslationsByDefault,
-                        placeholder = "Traducción de la frase oculta"
+                        placeholder = "Traducción oculta"
                     )
                     RussianAudioControls(
                         onPlayNormal = onSpeakExample,

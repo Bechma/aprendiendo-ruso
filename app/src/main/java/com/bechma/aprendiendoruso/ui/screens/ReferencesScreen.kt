@@ -526,27 +526,23 @@ private fun OpenEntryCard(
                         ) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Escuchar frase de ejemplo",
+                                contentDescription = "Escuchar frase",
                                 tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(15.dp)
+                                modifier = Modifier.size(16.dp)
                             )
                             Text(
-                                text = "Uso en una frase (pulsa para escuchar):",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.primary
+                                text = exRu,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                         }
-                        Text(
-                            text = exRu,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
                         entry.exampleSentenceTranslation?.let { tr ->
                             RevealableTranslationRow(
                                 translation = tr,
                                 resetKey = "open_sent_${entry.id}",
                                 hideByDefault = hideTranslationsByDefault,
-                                placeholder = "Traducción de la frase oculta"
+                                placeholder = "Traducción oculta"
                             )
                         }
                     }

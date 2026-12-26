@@ -360,22 +360,16 @@ private fun VocabStudyCard(
                 }
             )
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-            ) {
-                RussianLineWithIcons(
-                    russianText = item.exampleRuStressed,
-                    translation = item.exampleEs,
-                    resetKey = "vocab_sent_${item.id}",
-                    hideTranslationByDefault = hideTranslationsByDefault,
-                    onPlayNormal = onSpeakExample,
-                    onPlaySlow = onSpeakExampleSlow,
-                    russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    russianColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
-                )
-            }
+            RussianLineWithIcons(
+                russianText = item.exampleRuStressed,
+                translation = item.exampleEs,
+                resetKey = "vocab_sent_${item.id}",
+                hideTranslationByDefault = hideTranslationsByDefault,
+                onPlayNormal = onSpeakExample,
+                onPlaySlow = onSpeakExampleSlow,
+                russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                russianColor = MaterialTheme.colorScheme.secondary
+            )
 
             Text(
                 text = item.grammarNote,

@@ -7,6 +7,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,6 +33,7 @@ data class AudioEngineState(
     val russianVoiceAvailable: Boolean = false,
     val availableRussianVoices: List<RussianVoiceOption> = emptyList(),
     val activeVoiceName: String? = null,
+    val activePlaybackKey: String? = null,
     val isListening: Boolean = false,
     val speechRecognizerAvailable: Boolean = false,
     val lastSpokenHypotheses: List<String> = emptyList(),
@@ -57,11 +59,41 @@ class RussianAudioEngine(private val context: Context) {
     private var speechRecognizer: SpeechRecognizer? = null
     private var onSpeechCallback: ((List<String>) -> Unit)? = null
     private var pendingPreferredVoiceName: String? = null
+    @Volatile
+    private var currentUtteranceId: String? = null
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
                 val engine = tts
+                engine?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) = Unit
+
+                    override fun onDone(utteranceId: String?) {
+                        if (utteranceId == currentUtteranceId) {
+                            _state.value = _state.value.copy(activePlaybackKey = null)
+                        }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        if (utteranceId == currentUtteranceId) {
+                            _state.value = _state.value.copy(activePlaybackKey = null)
+                        }
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        if (utteranceId == currentUtteranceId) {
+                            _state.value = _state.value.copy(activePlaybackKey = null)
+                        }
+                    }
+
+                    override fun onStop(utteranceId: String?, interrupted: Boolean) {
+                        if (!interrupted && utteranceId == currentUtteranceId) {
+                            _state.value = _state.value.copy(activePlaybackKey = null)
+                        }
+                    }
+                })
                 val langResult = engine?.setLanguage(russianLocale)
                 val available = langResult != TextToSpeech.LANG_MISSING_DATA &&
                     langResult != TextToSpeech.LANG_NOT_SUPPORTED
@@ -161,8 +193,22 @@ class RussianAudioEngine(private val context: Context) {
         val engine = tts ?: return
         if (!_state.value.ttsReady) return
         val cleanText = CyrillicTextEvaluator.stripStressMarks(text)
+        val utteranceId = "ru_${System.nanoTime()}"
+        val key = playbackKey(cleanText, slow)
+        currentUtteranceId = utteranceId
+        _state.value = _state.value.copy(activePlaybackKey = key)
         engine.setSpeechRate(if (slow) 0.65f else 0.98f)
-        engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, "ru_${System.currentTimeMillis()}")
+        val result = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result != TextToSpeech.SUCCESS) {
+            _state.value = _state.value.copy(activePlaybackKey = null)
+        }
+    }
+
+    companion object {
+        fun playbackKey(text: String, slow: Boolean): String {
+            val clean = CyrillicTextEvaluator.stripStressMarks(text).trim()
+            return "$clean|${if (slow) "slow" else "normal"}"
+        }
     }
 
     fun startListeningRussian(onResults: (List<String>) -> Unit) {

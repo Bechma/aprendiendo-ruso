@@ -16,6 +16,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -31,6 +32,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.ui.components.LocalActiveAudioKey
 import com.bechma.aprendiendoruso.ui.screens.AlphabetScreen
 import com.bechma.aprendiendoruso.ui.screens.ArenaScreen
 import com.bechma.aprendiendoruso.ui.screens.ChallengeSessionScreen
@@ -74,7 +76,8 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
     }
 
     AprendiendoRusoTheme(darkTheme = isDark) {
-        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        CompositionLocalProvider(LocalActiveAudioKey provides audioState.activePlaybackKey) {
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
         val currentDestination = navBackStackEntry?.destination
         val isTopLevel = mainTabs.any { tab ->
             currentDestination?.hierarchy?.any { it.route == tab.route } == true
@@ -251,6 +254,7 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                     )
                 }
             }
+        }
         }
     }
 }

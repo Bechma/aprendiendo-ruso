@@ -304,22 +304,16 @@ private fun SelectedLetterSpotlightCard(
                 russianColor = MaterialTheme.colorScheme.primary
             )
 
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
-            ) {
-                RussianLineWithIcons(
-                    russianText = letter.exampleSentenceRuStressed,
-                    translation = letter.exampleSentenceEs,
-                    resetKey = "letter_sent_${letter.order}",
-                    hideTranslationByDefault = hideTranslationsByDefault,
-                    onPlayNormal = onSpeakSentence,
-                    onPlaySlow = onSpeakSentenceSlow,
-                    russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                    russianColor = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
+            RussianLineWithIcons(
+                russianText = letter.exampleSentenceRuStressed,
+                translation = letter.exampleSentenceEs,
+                resetKey = "letter_sent_${letter.order}",
+                hideTranslationByDefault = hideTranslationsByDefault,
+                onPlayNormal = onSpeakSentence,
+                onPlaySlow = onSpeakSentenceSlow,
+                russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                russianColor = MaterialTheme.colorScheme.secondary
+            )
         }
     }
 }

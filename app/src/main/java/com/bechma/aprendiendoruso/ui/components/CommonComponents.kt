@@ -2,7 +2,10 @@ package com.bechma.aprendiendoruso.ui.components
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +41,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -52,9 +57,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
+
+/**
+ * Clave de reproducción TTS actualmente activa (`texto|normal` o `texto|slow`).
+ */
+val LocalActiveAudioKey = compositionLocalOf<String?> { null }
 
 /**
  * Línea de texto en ruso con iconos puros (sin fondo ni borde) siempre a la izquierda:
@@ -79,6 +90,20 @@ fun RussianLineWithIcons(
     var revealed by remember(resetKey, hideTranslationByDefault) {
         mutableStateOf(!hideTranslationByDefault)
     }
+    val activeAudioKey = LocalActiveAudioKey.current
+    val isNormalPlaying = activeAudioKey == RussianAudioEngine.playbackKey(russianText, slow = false)
+    val isSlowPlaying = activeAudioKey == RussianAudioEngine.playbackKey(russianText, slow = true)
+
+    val normalScale by animateFloatAsState(if (isNormalPlaying) 1.18f else 1f, label = "normalScale")
+    val slowScale by animateFloatAsState(if (isSlowPlaying) 1.18f else 1f, label = "slowScale")
+    val normalBg by animateColorAsState(
+        if (isNormalPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        label = "normalBg"
+    )
+    val slowBg by animateColorAsState(
+        if (isSlowPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        label = "slowBg"
+    )
 
     Row(
         modifier = modifier.fillMaxWidth(),
@@ -92,28 +117,34 @@ fun RussianLineWithIcons(
             Box(
                 modifier = Modifier
                     .size(28.dp)
+                    .scale(normalScale)
                     .clip(CircleShape)
+                    .background(normalBg)
                     .clickable(onClick = onPlayNormal),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                     contentDescription = "Escuchar 1x",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (isNormalPlaying) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp)
                 )
             }
             Box(
                 modifier = Modifier
                     .size(28.dp)
+                    .scale(slowScale)
                     .clip(CircleShape)
+                    .background(slowBg)
                     .clickable(onClick = onPlaySlow),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = Icons.Filled.SlowMotionVideo,
                     contentDescription = "Escuchar despacio 0.65x",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }

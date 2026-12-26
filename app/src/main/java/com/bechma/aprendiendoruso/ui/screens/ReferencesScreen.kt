@@ -509,22 +509,16 @@ private fun OpenEntryCard(
             )
 
             entry.exampleSentenceRu?.let { exRu ->
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                ) {
-                    RussianLineWithIcons(
-                        russianText = exRu,
-                        translation = entry.exampleSentenceTranslation,
-                        resetKey = "open_sent_${entry.id}",
-                        hideTranslationByDefault = hideTranslationsByDefault,
-                        onPlayNormal = { onSpeakSentence?.invoke() },
-                        onPlaySlow = { onSpeakSentenceSlow?.invoke() },
-                        russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
-                        russianColor = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
+                RussianLineWithIcons(
+                    russianText = exRu,
+                    translation = entry.exampleSentenceTranslation,
+                    resetKey = "open_sent_${entry.id}",
+                    hideTranslationByDefault = hideTranslationsByDefault,
+                    onPlayNormal = { onSpeakSentence?.invoke() },
+                    onPlaySlow = { onSpeakSentenceSlow?.invoke() },
+                    russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+                    russianColor = MaterialTheme.colorScheme.secondary
+                )
             }
 
             Row(

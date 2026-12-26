@@ -5,7 +5,7 @@ import com.bechma.aprendiendoruso.data.model.CyrillicLetter
 
 /**
  * Las 33 letras oficiales del alfabeto cirílico ruso con transcripción AFI (IPA),
- * guía fonética para hispanohablantes, ejemplos acentuados y trazabilidad a fuentes.
+ * guía fonética para hispanohablantes, palabra de ejemplo, frase en contexto y trazabilidad.
  */
 object CyrillicAlphabetData {
 
@@ -23,6 +23,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "ма́ма", exampleWordPlain = "мама",
             exampleIpa = "[ˈmamə]", exampleSpanish = "mamá",
+            exampleSentenceRuStressed = "Моя́ ма́ма сейчас до́ма.",
+            exampleSentenceRuPlain = "Моя мама сейчас дома.",
+            exampleSentenceEs = "Mi mamá está ahora en casa.",
             spanishSpeakerTip = "Letra amiga. Idéntica a la 'a' española cuando lleva acento.",
             sourceIds = alphabetSources
         ),
@@ -32,6 +35,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "брат", exampleWordPlain = "брат",
             exampleIpa = "[brat]", exampleSpanish = "hermano",
+            exampleSentenceRuStressed = "Мой брат живёт в Мадри́де.",
+            exampleSentenceRuPlain = "Мой брат живёт в Мадриде.",
+            exampleSentenceEs = "Mi hermano vive en Madrid.",
             spanishSpeakerTip = "Se parece a un '6' con techo. Al final de palabra suena como 'p' (хлеб -> jlep).",
             sourceIds = alphabetSources
         ),
@@ -41,6 +47,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "вода́", exampleWordPlain = "вода",
             exampleIpa = "[vɐˈda]", exampleSpanish = "agua",
+            exampleSentenceRuStressed = "Я пью холо́дную во́ду.",
+            exampleSentenceRuPlain = "Я пью холодную воду.",
+            exampleSentenceEs = "Bebo agua fría.",
             spanishSpeakerTip = "¡Falso amigo! Parece 'B', pero suena como 'V' (como en inglés 'very'). Al final suena 'f'.",
             sourceIds = alphabetSources
         ),
@@ -50,6 +59,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "го́род", exampleWordPlain = "город",
             exampleIpa = "[ˈɡorət]", exampleSpanish = "ciudad",
+            exampleSentenceRuStressed = "Э́то о́чень краси́вый го́род.",
+            exampleSentenceRuPlain = "Это очень красивый город.",
+            exampleSentenceEs = "Esta es una ciudad muy bonita.",
             spanishSpeakerTip = "Siempre suena suave como en 'gato' o 'guerra'. Al final de palabra se ensordece a 'k' (друг -> druk).",
             sourceIds = alphabetSources
         ),
@@ -59,6 +71,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "дом", exampleWordPlain = "дом",
             exampleIpa = "[dom]", exampleSpanish = "casa",
+            exampleSentenceRuStressed = "Наш дом ря́дом с па́рком.",
+            exampleSentenceRuPlain = "Наш дом рядом с парком.",
+            exampleSentenceEs = "Nuestra casa está cerca del parque.",
             spanishSpeakerTip = "Tiene dos patitas abajo. Al final de palabra se pronuncia como 't' (го́род -> górat).",
             sourceIds = alphabetSources
         ),
@@ -68,6 +83,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "нет", exampleWordPlain = "нет",
             exampleIpa = "[nʲet]", exampleSpanish = "no",
+            exampleSentenceRuStressed = "Нет, спаси́бо, я не хочу́ чай.",
+            exampleSentenceRuPlain = "Нет, спасибо, я не хочу чай.",
+            exampleSentenceEs = "No, gracias, no quiero té.",
             spanishSpeakerTip = "Suena 'ye' al empezar palabra (есть -> yest). Sin acento suena cercano a 'i' (íkaniye).",
             sourceIds = alphabetSources
         ),
@@ -77,6 +95,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "ёлка", exampleWordPlain = "ёлка",
             exampleIpa = "[ˈjoɫkə]", exampleSpanish = "abeto / árbol de Navidad",
+            exampleSentenceRuStressed = "Зимо́й в центре стои́т больша́я ёлка.",
+            exampleSentenceRuPlain = "Зимой в центре стоит большая ёлка.",
+            exampleSentenceEs = "En invierno hay un gran árbol de Navidad en el centro.",
             spanishSpeakerTip = "Regla de oro: la 'ё' SIEMPRE lleva el acento tónico de la palabra.",
             sourceIds = alphabetSources
         ),
@@ -86,6 +107,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "жить", exampleWordPlain = "жить",
             exampleIpa = "[ʐɨtʲ]", exampleSpanish = "vivir",
+            exampleSentenceRuStressed = "Я хочу́ жить у мо́ря.",
+            exampleSentenceRuPlain = "Я хочу жить у моря.",
+            exampleSentenceEs = "Quiero vivir junto al mar.",
             spanishSpeakerTip = "Consonante SIEMPRE dura. Haz vibrar las cuerdas vocales con la lengua ligeramente retraída.",
             sourceIds = alphabetSources
         ),
@@ -95,6 +119,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "здесь", exampleWordPlain = "здесь",
             exampleIpa = "[zdʲesʲ]", exampleSpanish = "aquí",
+            exampleSentenceRuStressed = "Мы рабо́таем здесь ка́ждый день.",
+            exampleSentenceRuPlain = "Мы работаем здесь каждый день.",
+            exampleSentenceEs = "Trabajamos aquí todos los días.",
             spanishSpeakerTip = "Parece un número 3, pero es una 's' sonora vibrante (nunca como la 'z' de España).",
             sourceIds = alphabetSources
         ),
@@ -104,6 +131,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "и́мя", exampleWordPlain = "имя",
             exampleIpa = "[ˈimʲə]", exampleSpanish = "nombre",
+            exampleSentenceRuStressed = "Како́е краси́вое и́мя!",
+            exampleSentenceRuPlain = "Какое красивое имя!",
+            exampleSentenceEs = "¡Qué nombre tan bonito!",
             spanishSpeakerTip = "Parece una 'N' al revés. Suena igual que nuestra 'i' y suaviza la consonante anterior.",
             sourceIds = alphabetSources
         ),
@@ -113,6 +143,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "мой", exampleWordPlain = "мой",
             exampleIpa = "[moj]", exampleSpanish = "mi / mío",
+            exampleSentenceRuStressed = "Э́то мой лу́чший друг.",
+            exampleSentenceRuPlain = "Это мой лучший друг.",
+            exampleSentenceEs = "Este es mi mejor amigo.",
             spanishSpeakerTip = "Se llama 'i breve'. Forma diptongos rápidos como 'мой' (moi) o 'чай' (chai).",
             sourceIds = alphabetSources
         ),
@@ -122,6 +155,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "кот", exampleWordPlain = "кот",
             exampleIpa = "[kot]", exampleSpanish = "gato",
+            exampleSentenceRuStressed = "Наш кот спит на дива́не.",
+            exampleSentenceRuPlain = "Наш кот спит на диване.",
+            exampleSentenceEs = "Nuestro gato duerme en el sofá.",
             spanishSpeakerTip = "Letra amiga. Igual que en español y sin aspiración fuerte como en inglés.",
             sourceIds = alphabetSources
         ),
@@ -131,6 +167,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "ла́мпа", exampleWordPlain = "лампа",
             exampleIpa = "[ˈɫampə]", exampleSpanish = "lámpara",
+            exampleSentenceRuStressed = "На столе́ стои́т ла́мпа.",
+            exampleSentenceRuPlain = "На столе стоит лампа.",
+            exampleSentenceEs = "Sobre la mesa hay una lámpara.",
             spanishSpeakerTip = "Puede aparecer en fuentes con punta arriba (Л) o techo plano. Suena más grave que la 'l' española salvo ante vocal suave.",
             sourceIds = alphabetSources
         ),
@@ -140,6 +179,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "мо́ре", exampleWordPlain = "море",
             exampleIpa = "[ˈmorʲe]", exampleSpanish = "mar",
+            exampleSentenceRuStressed = "Ле́том мы е́дем на мо́ре.",
+            exampleSentenceRuPlain = "Летом мы едем на море.",
+            exampleSentenceEs = "En verano vamos al mar.",
             spanishSpeakerTip = "Letra amiga. Exactamente igual que nuestra 'm'.",
             sourceIds = alphabetSources
         ),
@@ -149,6 +191,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "нос", exampleWordPlain = "нос",
             exampleIpa = "[nos]", exampleSpanish = "nariz",
+            exampleSentenceRuStressed = "Зимо́й у меня́ мёрзнет нос.",
+            exampleSentenceRuPlain = "Зимой у меня мёрзнет нос.",
+            exampleSentenceEs = "En invierno se me congela la nariz.",
             spanishSpeakerTip = "¡Falso amigo! Parece una 'H', pero SIEMPRE se pronuncia 'N'.",
             sourceIds = alphabetSources
         ),
@@ -158,6 +203,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "окно́", exampleWordPlain = "окно",
             exampleIpa = "[ɐkˈno]", exampleSpanish = "ventana",
+            exampleSentenceRuStressed = "Откро́йте, пожа́луйста, окно́.",
+            exampleSentenceRuPlain = "Откройте, пожалуйста, окно.",
+            exampleSentenceEs = "Abra la ventana, por favor.",
             spanishSpeakerTip = "Clave del acento ruso (ákaniye): 'окно́' se pronuncia 'aknó', porque la primera 'о' no lleva acento.",
             sourceIds = alphabetSources
         ),
@@ -167,6 +215,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "парк", exampleWordPlain = "парк",
             exampleIpa = "[park]", exampleSpanish = "parque",
+            exampleSentenceRuStressed = "Мы ча́сто гуля́ем в па́рке.",
+            exampleSentenceRuPlain = "Мы часто гуляем в парке.",
+            exampleSentenceEs = "Paseamos a menudo por el parque.",
             spanishSpeakerTip = "Igual que la letra griega Pi (Π). Recuérdala como una 'Puerta'.",
             sourceIds = alphabetSources
         ),
@@ -176,6 +227,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "ру́сский", exampleWordPlain = "русский",
             exampleIpa = "[ˈruskʲɪj]", exampleSpanish = "ruso (idioma / nacionalidad)",
+            exampleSentenceRuStressed = "Я учу́ ру́сский язы́к ка́ждый день.",
+            exampleSentenceRuPlain = "Я учу русский язык каждый день.",
+            exampleSentenceEs = "Estudio ruso todos los días.",
             spanishSpeakerTip = "¡Falso amigo! Parece una 'P', pero es la 'R'. ¡Ventaja para hispanohablantes: ya dominamos este sonido!",
             sourceIds = alphabetSources
         ),
@@ -185,6 +239,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "спаси́бо", exampleWordPlain = "спасибо",
             exampleIpa = "[spɐˈsʲibə]", exampleSpanish = "gracias",
+            exampleSentenceRuStressed = "Большо́е спаси́бо за по́мощь!",
+            exampleSentenceRuPlain = "Большое спасибо за помощь!",
+            exampleSentenceEs = "¡Muchas gracias por la ayuda!",
             spanishSpeakerTip = "¡Falso amigo! Parece una 'C', pero SIEMPRE suena como 'S', nunca como 'k'.",
             sourceIds = alphabetSources
         ),
@@ -194,6 +251,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.TRUE_FRIENDS,
             exampleWordStressed = "там", exampleWordPlain = "там",
             exampleIpa = "[tam]", exampleSpanish = "allí",
+            exampleSentenceRuStressed = "Там нахо́дится ста́нция метро́.",
+            exampleSentenceRuPlain = "Там находится станция метро.",
+            exampleSentenceEs = "Allí está la estación de metro.",
             spanishSpeakerTip = "Letra amiga en imprenta. Ojo: en cursiva manuscrita la 'т' minúscula parece una 'm'.",
             sourceIds = alphabetSources
         ),
@@ -203,6 +263,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "у́тро", exampleWordPlain = "утро",
             exampleIpa = "[ˈutrə]", exampleSpanish = "mañana (parte del día)",
+            exampleSentenceRuStressed = "До́брое у́тро! Как дела́?",
+            exampleSentenceRuPlain = "Доброе утро! Как дела?",
+            exampleSentenceEs = "¡Buenos días! ¿Qué tal?",
             spanishSpeakerTip = "¡Falso amigo! Parece una 'Y', pero SIEMPRE es la vocal 'U'.",
             sourceIds = alphabetSources
         ),
@@ -212,6 +275,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.NEW_CONSONANTS,
             exampleWordStressed = "фо́то", exampleWordPlain = "фото",
             exampleIpa = "[ˈfotə]", exampleSpanish = "foto",
+            exampleSentenceRuStressed = "Э́то ста́рое фо́то моей семьи́.",
+            exampleSentenceRuPlain = "Это старое фото моей семьи.",
+            exampleSentenceEs = "Esta es una foto antigua de mi familia.",
             spanishSpeakerTip = "Letra griega Fi (Φ). Suena exactamente como la 'f' española.",
             sourceIds = alphabetSources
         ),
@@ -221,6 +287,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.FALSE_FRIENDS,
             exampleWordStressed = "хорошо́", exampleWordPlain = "хорошо",
             exampleIpa = "[xərɐˈʂo]", exampleSpanish = "bien",
+            exampleSentenceRuStressed = "Она́ хорошо́ говори́т по-испа́нски.",
+            exampleSentenceRuPlain = "Она хорошо говорит по-испански.",
+            exampleSentenceEs = "Ella habla bien español.",
             spanishSpeakerTip = "¡Falso amigo y ventaja hispana! Parece 'X', pero suena como nuestra 'J' (algo más suave).",
             sourceIds = alphabetSources
         ),
@@ -230,6 +299,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "центр", exampleWordPlain = "центр",
             exampleIpa = "[tsɛntr]", exampleSpanish = "centro",
+            exampleSentenceRuStressed = "Мы е́дем в центр го́рода.",
+            exampleSentenceRuPlain = "Мы едем в центр города.",
+            exampleSentenceEs = "Vamos al centro de la ciudad.",
             spanishSpeakerTip = "Se pronuncia en un solo golpe 'ts'. Es siempre consonante dura.",
             sourceIds = alphabetSources
         ),
@@ -239,6 +311,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "чай", exampleWordPlain = "чай",
             exampleIpa = "[tɕaj]", exampleSpanish = "té",
+            exampleSentenceRuStressed = "Я люблю́ горя́чий чай с лимо́ном.",
+            exampleSentenceRuPlain = "Я люблю горячий чай с лимоном.",
+            exampleSentenceEs = "Me encanta el té caliente con limón.",
             spanishSpeakerTip = "Parece un número 4. Suena como nuestra 'ch', pero siempre suave (palatalizada).",
             sourceIds = alphabetSources
         ),
@@ -248,6 +323,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "шко́ла", exampleWordPlain = "школа",
             exampleIpa = "[ˈʂkoɫə]", exampleSpanish = "escuela",
+            exampleSentenceRuStressed = "Де́ти иду́т в шко́лу у́тром.",
+            exampleSentenceRuPlain = "Дети идут в школу утром.",
+            exampleSentenceEs = "Los niños van a la escuela por la mañana.",
             spanishSpeakerTip = "Consonante SIEMPRE dura. Suena más grave que la 'sh' inglesa.",
             sourceIds = alphabetSources
         ),
@@ -257,6 +335,9 @@ object CyrillicAlphabetData {
             isVowel = false, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "борщ", exampleWordPlain = "борщ",
             exampleIpa = "[borɕː]", exampleSpanish = "borsch (sopa tradicional)",
+            exampleSentenceRuStressed = "Ба́бушка гото́вит вку́сный борщ.",
+            exampleSentenceRuPlain = "Бабушка готовит вкусный борщ.",
+            exampleSentenceEs = "La abuela prepara un borsch delicioso.",
             spanishSpeakerTip = "Es como 'Ш' con una colita, pero más larga, suave y aguda (siempre palatal).",
             sourceIds = alphabetSources
         ),
@@ -266,6 +347,9 @@ object CyrillicAlphabetData {
             isVowel = false, isSign = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "объе́кт", exampleWordPlain = "объект",
             exampleIpa = "[ɐbˈjekt]", exampleSpanish = "objeto / proyecto",
+            exampleSentenceRuStressed = "Э́то ва́жный исто́рический объе́кт.",
+            exampleSentenceRuPlain = "Это важный исторический объект.",
+            exampleSentenceEs = "Este es un monumento / objeto histórico importante.",
             spanishSpeakerTip = "Signo duro: aparece entre un prefijo y una vocal iotizada (е, ё, ю, я) para hacer una breve pausa y evitar suavizar la consonante.",
             sourceIds = alphabetSources
         ),
@@ -275,6 +359,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "сыр", exampleWordPlain = "сыр",
             exampleIpa = "[sɨr]", exampleSpanish = "queso",
+            exampleSentenceRuStressed = "На за́втрак я ем хлеб и сыр.",
+            exampleSentenceRuPlain = "На завтрак я ем хлеб и сыр.",
+            exampleSentenceEs = "Para desayunar como pan y queso.",
             spanishSpeakerTip = "El sonido más célebre del ruso: coloca los labios como para 'i' pero echa el cuerpo de la lengua atrás como para 'u'.",
             sourceIds = alphabetSources
         ),
@@ -284,6 +371,9 @@ object CyrillicAlphabetData {
             isVowel = false, isSign = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "мать", exampleWordPlain = "мать",
             exampleIpa = "[matʲ]", exampleSpanish = "madre",
+            exampleSentenceRuStressed = "Его́ мать рабо́тает врачо́м.",
+            exampleSentenceRuPlain = "Его мать работает врачом.",
+            exampleSentenceEs = "Su madre trabaja de médica.",
             spanishSpeakerTip = "Signo blando: pega el centro de la lengua al paladar al pronunciar la consonante previa (como la diferencia entre 'n' y 'ñ').",
             sourceIds = alphabetSources
         ),
@@ -293,6 +383,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "э́то", exampleWordPlain = "это",
             exampleIpa = "[ˈɛtə]", exampleSpanish = "esto / eso",
+            exampleSentenceRuStressed = "Э́то моя́ но́вая кни́га.",
+            exampleSentenceRuPlain = "Это моя новая книга.",
+            exampleSentenceEs = "Este es mi libro nuevo.",
             spanishSpeakerTip = "A diferencia de 'Е' (ye), la 'Э' siempre suena simplemente 'e'. Muy frecuente en 'э́то' (esto).",
             sourceIds = alphabetSources
         ),
@@ -302,6 +395,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "люблю́", exampleWordPlain = "люблю",
             exampleIpa = "[lʲʊbˈlʲu]", exampleSpanish = "amo / me encanta",
+            exampleSentenceRuStressed = "Я люблю́ слу́шать му́зыку.",
+            exampleSentenceRuPlain = "Я люблю слушать музыку.",
+            exampleSentenceEs = "Me encanta escuchar música.",
             spanishSpeakerTip = "Suena 'yu' al inicio (юг -> yug, sur) y suaviza la consonante cuando va detrás de una.",
             sourceIds = alphabetSources
         ),
@@ -311,6 +407,9 @@ object CyrillicAlphabetData {
             isVowel = true, group = CyrillicGroup.SIBILANTS_PALATALS,
             exampleWordStressed = "я", exampleWordPlain = "я",
             exampleIpa = "[ja]", exampleSpanish = "yo",
+            exampleSentenceRuStressed = "Я живу́ в Испа́нии.",
+            exampleSentenceRuPlain = "Я живу в Испании.",
+            exampleSentenceEs = "Yo vivo en España.",
             spanishSpeakerTip = "Parece una 'R' al revés. Por sí sola es el pronombre 'yo' (я).",
             sourceIds = alphabetSources
         )

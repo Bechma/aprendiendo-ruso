@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
@@ -324,6 +325,9 @@ private fun OpenDataImportTab(
                     isSaved = alreadySaved,
                     onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
                     onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
+                    onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
+                        { onSpeakRussian(ex, false) }
+                    },
                     onImport = { onImportEntry(entry) },
                     onRemove = null,
                     onOpenSource = {
@@ -389,6 +393,9 @@ private fun OpenDataImportTab(
                 isSaved = true,
                 onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
                 onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
+                onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
+                    { onSpeakRussian(ex, false) }
+                },
                 onImport = null,
                 onRemove = { onRemoveImportedEntry(entry.id) },
                 onOpenSource = {
@@ -411,6 +418,7 @@ private fun OpenEntryCard(
     isSaved: Boolean,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
+    onSpeakSentence: (() -> Unit)?,
     onImport: (() -> Unit)?,
     onRemove: (() -> Unit)?,
     onOpenSource: () -> Unit
@@ -467,6 +475,50 @@ private fun OpenEntryCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+
+            entry.exampleSentenceRu?.let { exRu ->
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                    onClick = { onSpeakSentence?.invoke() }
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = "Escuchar frase de ejemplo",
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(15.dp)
+                            )
+                            Text(
+                                text = "Uso en una frase (pulsa para escuchar):",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Text(
+                            text = exRu,
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        entry.exampleSentenceTranslation?.let { tr ->
+                            Text(
+                                text = tr,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

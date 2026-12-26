@@ -16,10 +16,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -80,7 +83,8 @@ fun AlphabetScreen(
             SelectedLetterSpotlightCard(
                 letter = selectedLetter,
                 onSpeakNormal = { onSpeakRussian(selectedLetter.exampleWordPlain, false) },
-                onSpeakSlow = { onSpeakRussian(selectedLetter.exampleWordPlain, true) }
+                onSpeakSlow = { onSpeakRussian(selectedLetter.exampleWordPlain, true) },
+                onSpeakSentence = { onSpeakRussian(selectedLetter.exampleSentenceRuPlain, false) }
             )
         }
 
@@ -213,7 +217,8 @@ fun AlphabetScreen(
 private fun SelectedLetterSpotlightCard(
     letter: CyrillicLetter,
     onSpeakNormal: () -> Unit,
-    onSpeakSlow: () -> Unit
+    onSpeakSlow: () -> Unit,
+    onSpeakSentence: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -292,7 +297,7 @@ private fun SelectedLetterSpotlightCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Ejemplo: ${letter.exampleWordStressed}",
+                        text = "Palabra: ${letter.exampleWordStressed}",
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -307,6 +312,46 @@ private fun SelectedLetterSpotlightCard(
                     onPlaySlow = onSpeakSlow,
                     compact = true
                 )
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
+                onClick = onSpeakSentence
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Escuchar frase de ejemplo",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.height(16.dp)
+                        )
+                        Text(
+                            text = "Uso en una frase (pulsa para escuchar):",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Text(
+                        text = letter.exampleSentenceRuStressed,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = letter.exampleSentenceEs,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
 
             VerifiedSourceChip(sourceIds = letter.sourceIds)

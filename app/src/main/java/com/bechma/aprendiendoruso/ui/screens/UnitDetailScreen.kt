@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -198,7 +199,8 @@ fun UnitDetailScreen(
                             srsBox = srsBox,
                             onSpeakNormal = { onSpeakRussian(item.russianPlain, false) },
                             onSpeakSlow = { onSpeakRussian(item.russianPlain, true) },
-                            onSpeakExample = { onSpeakRussian(item.exampleRuPlain, false) }
+                            onSpeakExample = { onSpeakRussian(item.exampleRuPlain, false) },
+                            onSpeakExampleSlow = { onSpeakRussian(item.exampleRuPlain, true) }
                         )
                     }
                 }
@@ -316,7 +318,8 @@ private fun VocabStudyCard(
     srsBox: Int,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
-    onSpeakExample: () -> Unit
+    onSpeakExample: () -> Unit,
+    onSpeakExampleSlow: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(16.dp),
@@ -372,21 +375,33 @@ private fun VocabStudyCard(
             )
 
             Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
                 onClick = onSpeakExample
             ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text(
-                        text = "Ejemplo (pulsa para escuchar):",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                            contentDescription = "Escuchar frase de ejemplo",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Uso en una frase:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Text(
                         text = item.exampleRuStressed,
                         style = MaterialTheme.typography.bodyLarge,
@@ -396,6 +411,12 @@ private fun VocabStudyCard(
                         text = item.exampleEs,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    RussianAudioControls(
+                        onPlayNormal = onSpeakExample,
+                        onPlaySlow = onSpeakExampleSlow,
+                        compact = true
                     )
                 }
             }

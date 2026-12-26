@@ -64,6 +64,9 @@ data class CyrillicLetter(
     val exampleWordPlain: String,
     val exampleIpa: String,
     val exampleSpanish: String,
+    val exampleSentenceRuStressed: String,
+    val exampleSentenceRuPlain: String,
+    val exampleSentenceEs: String,
     val spanishSpeakerTip: String,
     val sourceIds: List<String>
 )
@@ -197,7 +200,9 @@ data class ImportedOpenEntry(
     val translation: String,
     val metadataLabel: String,
     val license: String,
-    val sourceUrl: String
+    val sourceUrl: String,
+    val exampleSentenceRu: String? = null,
+    val exampleSentenceTranslation: String? = null
 )
 
 /**

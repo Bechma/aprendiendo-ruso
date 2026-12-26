@@ -29,6 +29,11 @@ class CurriculumAndDomainTest {
         letters.forEach { letter ->
             assertTrue("IPA vacío en ${letter.upper}", letter.ipa.isNotBlank())
             assertTrue("Ejemplo vacío en ${letter.upper}", letter.exampleWordPlain.isNotBlank())
+            assertTrue(
+                "Frase de ejemplo vacía o demasiado corta en ${letter.upper}",
+                GameChallengeEngine.tokenizeSentence(letter.exampleSentenceRuPlain).size >= 2
+            )
+            assertTrue("Traducción de frase vacía en ${letter.upper}", letter.exampleSentenceEs.isNotBlank())
             assertTrue("Sin fuentes en ${letter.upper}", letter.sourceIds.isNotEmpty())
             letter.sourceIds.forEach { srcId ->
                 assertNotNull("Fuente inexistente '$srcId' en ${letter.upper}", ReferenceRegistry.getById(srcId))
@@ -60,6 +65,11 @@ class CurriculumAndDomainTest {
             unit.vocabItems.forEach { item ->
                 assertTrue(item.sourceIds.isNotEmpty())
                 item.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
+                assertTrue(
+                    "Frase de ejemplo demasiado corta en ${item.id}: ${item.exampleRuPlain}",
+                    GameChallengeEngine.tokenizeSentence(item.exampleRuPlain).size >= 2
+                )
+                assertTrue("Traducción de frase vacía en ${item.id}", item.exampleEs.isNotBlank())
             }
 
             assertTrue("Unidad sin retos gramaticales: ${unit.id}", unit.grammarChallenges.isNotEmpty())
@@ -178,7 +188,18 @@ class CurriculumAndDomainTest {
                       "type": "verb",
                       "rank": 38,
                       "level": "A1",
-                      "tls": [["to speak", "to talk"]]
+                      "tls": [["to speak", "to talk"]],
+                      "tls2": [
+                        {
+                          "translation": ["to speak"],
+                          "examples": [
+                            {
+                              "native": "Он хорошо' говори'т по-ру'сски.",
+                              "translated": "He speaks Russian well."
+                            }
+                          ]
+                        }
+                      ]
                     }
                   }
                 ]
@@ -190,6 +211,8 @@ class CurriculumAndDomainTest {
         assertEquals("говори\u0301ть", openRussianEntries.first().russianStressed)
         assertEquals("говорить", openRussianEntries.first().russianPlain)
         assertTrue(openRussianEntries.first().metadataLabel.contains("A1"))
+        assertEquals("Он хорошо\u0301 говори\u0301т по-ру\u0301сски.", openRussianEntries.first().exampleSentenceRu)
+        assertEquals("He speaks Russian well.", openRussianEntries.first().exampleSentenceTranslation)
 
         val session = GameChallengeEngine.buildImportedDeckSession(
             OpenDataClient.curatedStarterPack,

@@ -159,6 +159,21 @@ object OpenDataClient {
                 if (rank != null) add("Frecuencia #$rank")
             }
 
+            var exRu: String? = null
+            var exTr: String? = null
+            w["tls2"]?.jsonArray?.forEach { tlObj ->
+                if (exRu == null) {
+                    val examples = (tlObj as? JsonObject)?.get("examples")?.jsonArray
+                    val firstEx = examples?.firstOrNull() as? JsonObject
+                    val nativeRaw = firstEx?.get("native")?.jsonPrimitive?.contentOrNull?.trim()
+                    val translatedRaw = firstEx?.get("translated")?.jsonPrimitive?.contentOrNull?.trim()
+                    if (!nativeRaw.isNullOrBlank()) {
+                        exRu = convertOpenRussianStress(nativeRaw)
+                        exTr = translatedRaw
+                    }
+                }
+            }
+
             val urlSlug = URLEncoder.encode(plain, "UTF-8")
             parsed += ImportedOpenEntry(
                 id = "openrussian_$id",
@@ -168,7 +183,9 @@ object OpenDataClient {
                 translation = translationStr,
                 metadataLabel = metaParts.joinToString(" · ").ifBlank { "Diccionario OpenRussian" },
                 license = "CC BY-SA (OpenRussian)",
-                sourceUrl = "https://en.openrussian.org/ru/$urlSlug"
+                sourceUrl = "https://en.openrussian.org/ru/$urlSlug",
+                exampleSentenceRu = exRu,
+                exampleSentenceTranslation = exTr
             )
         }
         return parsed
@@ -217,7 +234,9 @@ object OpenDataClient {
             translation = "en casa (adverbio)",
             metadataLabel = "Nivel A1 · adverbio · Frecuencia #261",
             license = "CC BY-SA (OpenRussian)",
-            sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%B0"
+            sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%B0",
+            exampleSentenceRu = "Сего́дня ве́чером я бу́ду до́ма.",
+            exampleSentenceTranslation = "Esta tarde estaré en casa."
         ),
         ImportedOpenEntry(
             id = "openrussian_pack_2",
@@ -227,7 +246,9 @@ object OpenDataClient {
             translation = "hacia casa (dirección)",
             metadataLabel = "Nivel A1 · adverbio · Frecuencia #294",
             license = "CC BY-SA (OpenRussian)",
-            sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%BE%D0%B9"
+            sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%BE%D0%B9",
+            exampleSentenceRu = "По́сле рабо́ты я иду́ домо́й.",
+            exampleSentenceTranslation = "Después del trabajo voy a casa."
         ),
         ImportedOpenEntry(
             id = "openrussian_pack_3",
@@ -237,7 +258,9 @@ object OpenDataClient {
             translation = "viajar",
             metadataLabel = "Nivel A2 · verbo · Vocabulario de viaje",
             license = "CC BY-SA (OpenRussian)",
-            sourceUrl = "https://en.openrussian.org/ru/%D0%BF%D1%83%D1%82%D0%B5%D1%88%D0%B5%D1%81%D1%82%D0%B2%D0%BE%D0%B2%D0%B0%D1%82%D1%8C"
+            sourceUrl = "https://en.openrussian.org/ru/%D0%BF%D1%83%D1%82%D0%B5%D1%88%D0%B5%D1%81%D1%82%D0%B2%D0%BE%D0%B2%D0%B0%D1%82%D1%8C",
+            exampleSentenceRu = "Я о́чень люблю́ путеше́ствовать на по́езде.",
+            exampleSentenceTranslation = "Me encanta viajar en tren."
         )
     )
 

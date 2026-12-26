@@ -125,8 +125,8 @@ object CurriculumUnitsPart1 {
                     russianStressed = "так", russianPlain = "так",
                     transliterationEs = "tak", ipa = "[tak]",
                     spanish = "así / tan", partOfSpeech = PartOfSpeech.PARTICLE,
-                    exampleRuStressed = "Так!", exampleRuPlain = "Так!",
-                    exampleEs = "¡Así!",
+                    exampleRuStressed = "Так хорошо́!", exampleRuPlain = "Так хорошо!",
+                    exampleEs = "¡Así está bien!",
                     grammarNote = "Partícula muy frecuente en ruso conversacional.",
                     sourceIds = a1LexRefs
                 ),

@@ -1,0 +1,141 @@
+package com.bechma.aprendiendoruso
+
+import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
+import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
+import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.data.model.UserProgress
+import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
+import com.bechma.aprendiendoruso.domain.GameChallengeEngine
+import com.bechma.aprendiendoruso.domain.SrsEngine
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.random.Random
+
+class CurriculumAndDomainTest {
+
+    @Test
+    fun alphabetHasExact33OrderedRussianLettersWithVerifiedSources() {
+        val letters = CurriculumRepository.alphabet
+        assertEquals(33, letters.size)
+        assertEquals((1..33).toList(), letters.map { it.order })
+        assertEquals("А", letters.first().upper)
+        assertEquals("Я", letters.last().upper)
+
+        letters.forEach { letter ->
+            assertTrue("IPA vacío en ${letter.upper}", letter.ipa.isNotBlank())
+            assertTrue("Ejemplo vacío en ${letter.upper}", letter.exampleWordPlain.isNotBlank())
+            assertTrue("Sin fuentes en ${letter.upper}", letter.sourceIds.isNotEmpty())
+            letter.sourceIds.forEach { srcId ->
+                assertNotNull("Fuente inexistente '$srcId' en ${letter.upper}", ReferenceRegistry.getById(srcId))
+            }
+        }
+    }
+
+    @Test
+    fun everyCurriculumEntityHasValidVerifiableReferences() {
+        assertTrue(CurriculumRepository.references.size >= 10)
+        CurriculumRepository.references.forEach { ref ->
+            assertTrue("URL inválida en ${ref.id}", ref.url.startsWith("https://"))
+            assertTrue(ref.title.isNotBlank())
+        }
+
+        assertEquals(10, CurriculumRepository.units.size)
+        CurriculumRepository.units.forEach { unit ->
+            assertTrue("Unidad sin fuentes: ${unit.id}", unit.sourceIds.isNotEmpty())
+            unit.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
+
+            assertTrue("Unidad sin gramática: ${unit.id}", unit.grammarConcepts.isNotEmpty())
+            unit.grammarConcepts.forEach { concept ->
+                assertTrue(concept.sourceIds.isNotEmpty())
+                concept.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
+            }
+
+            assertTrue("Unidad sin vocabulario: ${unit.id}", unit.vocabItems.isNotEmpty())
+            unit.vocabItems.forEach { item ->
+                assertTrue(item.sourceIds.isNotEmpty())
+                item.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
+            }
+
+            assertTrue("Unidad sin retos gramaticales: ${unit.id}", unit.grammarChallenges.isNotEmpty())
+            unit.grammarChallenges.forEach { gc ->
+                assertTrue(gc.sourceIds.isNotEmpty())
+                gc.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
+            }
+        }
+    }
+
+    @Test
+    fun cyrillicEvaluatorHandlesStressMarksPunctuationAndYoFallback() {
+        assertEquals("мама", CyrillicTextEvaluator.stripStressMarks("ма́ма"))
+
+        val exact = CyrillicTextEvaluator.evaluateWrittenAnswer("  Спаси́бо! ", "спасибо")
+        assertTrue(exact.isMatch)
+        assertEquals(100, exact.similarityPercent)
+        assertFalse(exact.usedYoFallback)
+
+        val yoFallback = CyrillicTextEvaluator.evaluateWrittenAnswer("живешь", "живёшь")
+        assertTrue(yoFallback.isMatch)
+        assertTrue(yoFallback.usedYoFallback)
+
+        val wrong = CyrillicTextEvaluator.evaluateWrittenAnswer("кот", "собака")
+        assertFalse(wrong.isMatch)
+        assertTrue(wrong.similarityPercent < 50)
+    }
+
+    @Test
+    fun spokenEvaluatorAcceptsClosePronunciation() {
+        val good = CyrillicTextEvaluator.evaluateSpokenHypotheses(
+            hypotheses = listOf("я живу в испании"),
+            expectedPhrase = "Я живу в Испании."
+        )
+        assertTrue(good.isMatch)
+        assertEquals(100, good.similarityPercent)
+
+        val miss = CyrillicTextEvaluator.evaluateSpokenHypotheses(
+            hypotheses = listOf("привет"),
+            expectedPhrase = "До свидания"
+        )
+        assertFalse(miss.isMatch)
+    }
+
+    @Test
+    fun srsEngineAdvancesDemotesAndCalculatesStreak() {
+        val day100 = 100L
+        val firstPass = SrsEngine.recordReview(null, "v1_mama", wasCorrect = true, todayEpochDay = day100)
+        assertEquals(1, firstPass.box)
+        assertEquals(101L, firstPass.nextReviewEpochDay)
+
+        val secondPass = SrsEngine.recordReview(firstPass, "v1_mama", wasCorrect = true, todayEpochDay = 101L)
+        assertEquals(2, secondPass.box)
+        assertEquals(104L, secondPass.nextReviewEpochDay)
+
+        val failAfter = SrsEngine.recordReview(secondPass, "v1_mama", wasCorrect = false, todayEpochDay = 104L)
+        assertEquals(1, failAfter.box)
+
+        assertEquals(1, SrsEngine.updatedStreak(0, 0L, todayEpochDay = 100L))
+        assertEquals(2, SrsEngine.updatedStreak(1, 100L, todayEpochDay = 101L))
+        assertEquals(1, SrsEngine.updatedStreak(5, 90L, todayEpochDay = 101L))
+    }
+
+    @Test
+    fun challengeEngineBuildsSessionsAndMemoryDeckForEveryUnit() {
+        val random = Random(42)
+        CurriculumRepository.units.forEach { unit ->
+            val session = GameChallengeEngine.buildUnitSession(unit, random)
+            assertTrue("Sesión vacía para ${unit.id}", session.size >= 6)
+        }
+
+        val progress = UserProgress(completedUnitIds = setOf("u1_cyrillic_friends"))
+        ChallengeType.entries.filter { it != ChallengeType.MEMORY_MATCH }.forEach { mode ->
+            val arena = GameChallengeEngine.buildFocusedArenaSession(mode, progress, random)
+            assertTrue("Arena vacía para $mode", arena.isNotEmpty())
+        }
+
+        val deck = GameChallengeEngine.buildMemoryDeck(progress, random = random)
+        assertEquals(12, deck.size)
+        assertEquals(6, deck.map { it.pairId }.toSet().size)
+    }
+}

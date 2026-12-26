@@ -1,0 +1,767 @@
+package com.bechma.aprendiendoruso.ui.screens
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import com.bechma.aprendiendoruso.audio.AudioEngineState
+import com.bechma.aprendiendoruso.domain.ChallengeQuestion
+import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
+import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
+import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
+import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
+import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.theme.ForestSuccessContainer
+import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun ChallengeSessionScreen(
+    session: ActiveSessionState?,
+    audioState: AudioEngineState,
+    showKeyboardHints: Boolean,
+    onSpeakRussian: (String, Boolean) -> Unit,
+    onStartListening: ((List<String>) -> Unit) -> Unit,
+    onStopListening: () -> Unit,
+    onSubmitAnswer: (ChallengeQuestion, Boolean) -> Unit,
+    onAdvance: () -> Unit,
+    onClose: () -> Unit
+) {
+    if (session == null || session.questions.isEmpty()) {
+        onClose()
+        return
+    }
+
+    if (session.isCompleted) {
+        SessionSummaryScreen(session = session, onDone = onClose)
+        return
+    }
+
+    val question = session.questions[session.currentIndex]
+    val progressFraction = (session.currentIndex.toFloat()) / session.questions.size.toFloat()
+
+    // Estados locales por pregunta (se reinician al cambiar de pregunta)
+    var answered by remember(question.id) { mutableStateOf(false) }
+    var wasCorrect by remember(question.id) { mutableStateOf(false) }
+    var feedbackBannerText by remember(question.id) { mutableStateOf<String?>(null) }
+
+    // Estado para escritura
+    var typedText by remember(question.id) { mutableStateOf("") }
+    var showHint by remember(question.id) { mutableStateOf(false) }
+
+    // Estado para constructor de frases (índices seleccionados de scrambledTokens)
+    val selectedIndices = remember(question.id) { mutableStateListOf<Int>() }
+
+    // Estado para reconocimiento de voz
+    var spokenTranscript by remember(question.id) { mutableStateOf<String?>(null) }
+    var spokenScore by remember(question.id) { mutableStateOf<Int?>(null) }
+
+    val context = LocalContext.current
+    val micPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && question is ChallengeQuestion.SpeakingPractice) {
+            onStartListening { hypotheses ->
+                val result = CyrillicTextEvaluator.evaluateSpokenHypotheses(hypotheses, question.phraseRuPlain)
+                spokenTranscript = hypotheses.firstOrNull()
+                spokenScore = result.similarityPercent
+                if (result.isMatch && !answered) {
+                    answered = true
+                    wasCorrect = true
+                    feedbackBannerText = "¡Gran pronunciación! Coincidencia del ${result.similarityPercent}%."
+                    onSubmitAnswer(question, true)
+                } else {
+                    feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» (${result.similarityPercent}%). Inténtalo otra vez o autoevalúate."
+                }
+            }
+        }
+    }
+
+    // Reproducir automáticamente en preguntas de escucha pura o práctica oral
+    LaunchedEffect(question.id) {
+        if (question is ChallengeQuestion.MultipleChoice && question.hideWrittenRussianUntilAnswered) {
+            onSpeakRussian(question.audioTextRu, false)
+        } else if (question is ChallengeQuestion.SpeakingPractice) {
+            onSpeakRussian(question.audioTextRu, false)
+        }
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "${session.title} · ${session.currentIndex + 1}/${session.questions.size}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        LinearProgressIndicator(
+                            progress = { progressFraction },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(7.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            strokeCap = StrokeCap.Round
+                        )
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = {
+                        onStopListening()
+                        onClose()
+                    }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Salir")
+                    }
+                }
+            )
+        }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Tipo de reto
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer
+                ) {
+                    Text(
+                        text = "${question.type.labelEs} · ${question.type.skillEs}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+                VerifiedSourceChip(sourceIds = question.sourceIds)
+            }
+
+            when (question) {
+                is ChallengeQuestion.MultipleChoice -> {
+                    Text(
+                        text = question.promptEs,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            if (!question.hideWrittenRussianUntilAnswered || answered) {
+                                question.highlightRu?.let { ru ->
+                                    Text(
+                                        text = ru,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
+                                question.highlightIpa?.let { ipa ->
+                                    Text(
+                                        text = ipa,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            } else {
+                                Text(
+                                    text = "Pulsa para escuchar la palabra rusa",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            RussianAudioControls(
+                                onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) }
+                            )
+                        }
+                    }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        question.options.forEach { option ->
+                            val isCorrectOpt = option == question.correctOption
+                            val btnColors = when {
+                                answered && isCorrectOpt -> ButtonDefaults.outlinedButtonColors(
+                                    containerColor = ForestSuccessContainer,
+                                    contentColor = ForestSuccess
+                                )
+                                else -> ButtonDefaults.outlinedButtonColors()
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    if (!answered) {
+                                        val ok = option == question.correctOption
+                                        answered = true
+                                        wasCorrect = ok
+                                        feedbackBannerText = if (ok) "¡Correcto! +12 XP"
+                                        else "Respuesta correcta: ${question.correctOption}"
+                                        onSubmitAnswer(question, ok)
+                                    }
+                                },
+                                enabled = !answered,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = btnColors,
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                            ) {
+                                Text(
+                                    text = option,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                    }
+                }
+
+                is ChallengeQuestion.CyrillicWriting -> {
+                    Text(
+                        text = question.promptEs,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RussianAudioControls(
+                            onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                            onPlaySlow = { onSpeakRussian(question.audioTextRu, true) },
+                            compact = true
+                        )
+                        OutlinedButton(
+                            onClick = { showHint = !showHint },
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+                        ) {
+                            Text(if (showHint) "Ocultar pista" else "Ver pista fonética", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    if (showHint) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.6f)
+                        ) {
+                            Text(
+                                text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(10.dp)
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = typedText,
+                        onValueChange = { if (!answered) typedText = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("Escribe en cirílico (teclado integrado o sistema)") },
+                        singleLine = true,
+                        enabled = !answered,
+                        textStyle = MaterialTheme.typography.titleLarge
+                    )
+
+                    if (!answered) {
+                        IntegratedCyrillicKeyboard(
+                            showPhoneticHints = showKeyboardHints,
+                            onCharTyped = { typedText += it },
+                            onBackspace = { if (typedText.isNotEmpty()) typedText = typedText.dropLast(1) },
+                            onSpace = { typedText += " " },
+                            onClear = { typedText = "" }
+                        )
+
+                        Button(
+                            onClick = {
+                                val eval = CyrillicTextEvaluator.evaluateWrittenAnswer(
+                                    userInput = typedText,
+                                    expected = question.expectedRuPlain,
+                                    acceptedAlternatives = question.acceptedAnswers
+                                )
+                                answered = true
+                                wasCorrect = eval.isMatch
+                                feedbackBannerText = when {
+                                    eval.isMatch && eval.usedYoFallback ->
+                                        "¡Correcto! Nota: en ruso completo se escribe con 'ё': ${question.expectedRuStressed}."
+                                    eval.isMatch -> "¡Excelente escritura cirílica! (${question.expectedRuStressed})"
+                                    else -> "Casi (${eval.similarityPercent}%). Se escribe: ${question.expectedRuStressed}"
+                                }
+                                onSubmitAnswer(question, eval.isMatch)
+                            },
+                            enabled = typedText.isNotBlank(),
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp)
+                        ) {
+                            Text("Comprobar escritura", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
+                is ChallengeQuestion.SentenceBuilder -> {
+                    Text(
+                        text = "Construye la frase en ruso:",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "«${question.promptSpanishSentence}»",
+                        style = MaterialTheme.typography.titleLarge,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    RussianAudioControls(
+                        onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                        onPlaySlow = { onSpeakRussian(question.audioTextRu, true) },
+                        compact = true
+                    )
+
+                    // Zona de frase ensamblada
+                    Surface(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f))
+                    ) {
+                        if (selectedIndices.isEmpty()) {
+                            Text(
+                                text = "Toca las palabras de abajo en orden para formar la frase...",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(16.dp)
+                            )
+                        } else {
+                            FlowRow(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                selectedIndices.forEach { tokenIdx ->
+                                    FilledTonalButton(
+                                        onClick = { if (!answered) selectedIndices.remove(tokenIdx) },
+                                        shape = RoundedCornerShape(10.dp),
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                    ) {
+                                        Text(question.scrambledTokens[tokenIdx], style = MaterialTheme.typography.titleMedium)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Fichas disponibles
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        question.scrambledTokens.forEachIndexed { idx, token ->
+                            val used = idx in selectedIndices
+                            OutlinedButton(
+                                onClick = { if (!answered && !used) selectedIndices.add(idx) },
+                                enabled = !used && !answered,
+                                shape = RoundedCornerShape(10.dp),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                            ) {
+                                Text(token, style = MaterialTheme.typography.titleMedium)
+                            }
+                        }
+                    }
+
+                    if (!answered) {
+                        Button(
+                            onClick = {
+                                val built = selectedIndices.map { question.scrambledTokens[it] }.joinToString(" ")
+                                val expected = question.expectedTokens.joinToString(" ")
+                                val eval = CyrillicTextEvaluator.evaluateWrittenAnswer(built, expected)
+                                answered = true
+                                wasCorrect = eval.isMatch
+                                feedbackBannerText = if (eval.isMatch) "¡Frase perfecta! ${question.fullRussianStressed}"
+                                else "Orden correcto: ${question.fullRussianStressed}"
+                                onSubmitAnswer(question, eval.isMatch)
+                            },
+                            enabled = selectedIndices.size == question.expectedTokens.size,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            contentPadding = PaddingValues(vertical = 14.dp)
+                        ) {
+                            Text("Comprobar frase", style = MaterialTheme.typography.labelLarge)
+                        }
+                    }
+                }
+
+                is ChallengeQuestion.SpeakingPractice -> {
+                    Text(
+                        text = "Escucha y pronuncia en voz alta:",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Card(
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                text = question.phraseRuStressed,
+                                style = MaterialTheme.typography.headlineMedium,
+                                color = MaterialTheme.colorScheme.primary,
+                                textAlign = TextAlign.Center
+                            )
+                            Text(
+                                text = "${question.ipa} · ${question.transliterationEs}",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Text(
+                                text = "«${question.meaningEs}»",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                            RussianAudioControls(
+                                onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) }
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
+                            ) {
+                                Text(
+                                    text = "Consejo fonético: ${question.pronunciationTipEs}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (!answered) {
+                        Button(
+                            onClick = {
+                                if (audioState.isListening) {
+                                    onStopListening()
+                                } else {
+                                    val hasPerm = ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                    if (hasPerm) {
+                                        onStartListening { hypotheses ->
+                                            val result = CyrillicTextEvaluator.evaluateSpokenHypotheses(
+                                                hypotheses,
+                                                question.phraseRuPlain
+                                            )
+                                            spokenTranscript = hypotheses.firstOrNull()
+                                            spokenScore = result.similarityPercent
+                                            if (result.isMatch && !answered) {
+                                                answered = true
+                                                wasCorrect = true
+                                                feedbackBannerText = "¡Gran pronunciación! Coincidencia del ${result.similarityPercent}%."
+                                                onSubmitAnswer(question, true)
+                                            } else {
+                                                feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» (${result.similarityPercent}%). Inténtalo otra vez o autoevalúate."
+                                            }
+                                        }
+                                    } else {
+                                        micPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(14.dp),
+                            colors = if (audioState.isListening) {
+                                ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                            } else {
+                                ButtonDefaults.buttonColors()
+                            },
+                            contentPadding = PaddingValues(vertical = 14.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (audioState.isListening) Icons.Filled.Stop else Icons.Filled.Mic,
+                                contentDescription = null
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (audioState.isListening) "Detener escucha..." else "Hablar en ruso ahora",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+
+                        audioState.statusMessageEs?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.secondary
+                            )
+                        }
+
+                        if (spokenTranscript != null && !answered) {
+                            Text(
+                                text = "Reconocido: «$spokenTranscript» (similitud ${spokenScore ?: 0}%)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
+                        // Respaldo de autoevaluación oral (útil offline o sin Google Speech)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    answered = true
+                                    wasCorrect = false
+                                    feedbackBannerText = "Guardado para repasar en SRS. ¡Sigue practicando el ritmo!"
+                                    onSubmitAnswer(question, false)
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Necesito repasar", style = MaterialTheme.typography.labelMedium)
+                            }
+                            FilledTonalButton(
+                                onClick = {
+                                    answered = true
+                                    wasCorrect = true
+                                    feedbackBannerText = "¡Pronunciación registrada! +12 XP"
+                                    onSubmitAnswer(question, true)
+                                },
+                                modifier = Modifier.weight(1f),
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Lo pronuncié bien", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Panel de retroalimentación lingüística + botón Siguiente
+            if (answered) {
+                Card(
+                    shape = RoundedCornerShape(16.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (wasCorrect) ForestSuccessContainer
+                        else MaterialTheme.colorScheme.secondaryContainer
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = if (wasCorrect) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+                                contentDescription = null,
+                                tint = if (wasCorrect) ForestSuccess else MaterialTheme.colorScheme.secondary
+                            )
+                            Text(
+                                text = feedbackBannerText ?: if (wasCorrect) "¡Correcto!" else "Revisa la regla",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = if (wasCorrect) ForestSuccess else MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                        }
+                        Text(
+                            text = question.explanationEs,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                        Button(
+                            onClick = {
+                                onStopListening()
+                                onAdvance()
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (session.currentIndex + 1 == session.questions.size) "Ver resumen" else "Siguiente reto",
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun SessionSummaryScreen(
+    session: ActiveSessionState,
+    onDone: () -> Unit
+) {
+    val total = (session.correctCount + session.wrongCount).coerceAtLeast(1)
+    val accuracy = ((session.correctCount * 100) / total)
+    val passed = accuracy >= 60
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Surface(
+            shape = RoundedCornerShape(24.dp),
+            color = MaterialTheme.colorScheme.tertiaryContainer
+        ) {
+            Icon(
+                imageVector = Icons.Filled.EmojiEvents,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier
+                    .padding(20.dp)
+                    .size(56.dp)
+            )
+        }
+        Spacer(Modifier.height(20.dp))
+        Text(
+            text = if (passed) "¡Молоде́ц! (¡Bien hecho!)" else "¡Buen entrenamiento!",
+            style = MaterialTheme.typography.headlineLarge,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = session.title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            SummaryStat("Precisión", "$accuracy%", Modifier.weight(1f))
+            SummaryStat("Aciertos", "${session.correctCount}/$total", Modifier.weight(1f))
+            SummaryStat("Ganado", "+${session.earnedXp} XP", Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(16.dp))
+        if (session.unitId != null) {
+            Text(
+                text = if (passed) "Unidad completada: se ha desbloqueado la siguiente etapa de tu ruta."
+                else "Consigue al menos 60% de precisión para desbloquear la siguiente unidad.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+        }
+        Spacer(Modifier.height(24.dp))
+        Button(
+            onClick = onDone,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(14.dp),
+            contentPadding = PaddingValues(vertical = 14.dp)
+        ) {
+            Text("Continuar aprendiendo", style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun SummaryStat(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.height(4.dp))
+            Text(value, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+        }
+    }
+}

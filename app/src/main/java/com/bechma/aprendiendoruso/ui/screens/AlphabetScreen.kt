@@ -36,10 +36,9 @@ import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
-import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
-import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
+import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 
 @Composable
 fun AlphabetScreen(
@@ -293,74 +292,33 @@ private fun SelectedLetterSpotlightCard(
 
             HorizontalDivider()
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = letter.exampleWordStressed,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        InlineAudioIcons(
-                            onPlayNormal = onSpeakNormal,
-                            onPlaySlow = onSpeakSlow
-                        )
-                    }
-                    Text(
-                        text = letter.exampleIpa,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            RevealableTranslationRow(
+            RussianLineWithIcons(
+                russianText = letter.exampleWordStressed,
+                subtitle = letter.exampleIpa,
                 translation = "«${letter.exampleSpanish}»",
                 resetKey = "letter_word_${letter.order}",
-                hideByDefault = hideTranslationsByDefault
+                hideTranslationByDefault = hideTranslationsByDefault,
+                onPlayNormal = onSpeakNormal,
+                onPlaySlow = onSpeakSlow,
+                russianTextStyle = MaterialTheme.typography.titleMedium,
+                russianColor = MaterialTheme.colorScheme.primary
             )
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
-                onClick = onSpeakSentence
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        InlineAudioIcons(
-                            onPlayNormal = onSpeakSentence,
-                            onPlaySlow = onSpeakSentenceSlow
-                        )
-                        Text(
-                            text = letter.exampleSentenceRuStressed,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    RevealableTranslationRow(
-                        translation = letter.exampleSentenceEs,
-                        resetKey = "letter_sent_${letter.order}",
-                        hideByDefault = hideTranslationsByDefault
-                    )
-                }
+                RussianLineWithIcons(
+                    russianText = letter.exampleSentenceRuStressed,
+                    translation = letter.exampleSentenceEs,
+                    resetKey = "letter_sent_${letter.order}",
+                    hideTranslationByDefault = hideTranslationsByDefault,
+                    onPlayNormal = onSpeakSentence,
+                    onPlaySlow = onSpeakSentenceSlow,
+                    russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    russianColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(10.dp)
+                )
             }
         }
     }

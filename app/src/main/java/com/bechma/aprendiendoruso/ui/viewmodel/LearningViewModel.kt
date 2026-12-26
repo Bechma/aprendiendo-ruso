@@ -74,6 +74,25 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     private val _openDataState = MutableStateFlow(OpenDataUiState())
     val openDataState: StateFlow<OpenDataUiState> = _openDataState.asStateFlow()
 
+    init {
+        viewModelScope.launch {
+            progress.collect { current ->
+                audioEngine.applyVoiceByName(current.selectedRussianVoiceName)
+            }
+        }
+    }
+
+    fun selectRussianVoice(voiceName: String?) {
+        audioEngine.applyVoiceByName(voiceName)
+        viewModelScope.launch {
+            progressStore.setSelectedRussianVoice(voiceName)
+        }
+    }
+
+    fun refreshRussianVoices() {
+        audioEngine.refreshVoices()
+    }
+
     fun speakRussian(text: String, forceSlow: Boolean? = null) {
         val slow = forceSlow ?: progress.value.slowAudioDefault
         audioEngine.speakRussian(text, slow = slow)

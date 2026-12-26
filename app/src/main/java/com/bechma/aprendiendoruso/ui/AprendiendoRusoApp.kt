@@ -167,9 +167,13 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                 composable(MainTab.Settings.route) {
                     SettingsScreen(
                         progress = progress,
+                        audioState = audioState,
                         onOpenProgress = { navController.navigate("progress") },
                         onOpenReferences = { navController.navigate("references") },
                         onSelectThemeMode = viewModel::setThemeMode,
+                        onSelectRussianVoice = viewModel::selectRussianVoice,
+                        onRefreshVoices = viewModel::refreshRussianVoices,
+                        onTestVoice = { viewModel.speakRussian("Привет! Как дела?", forceSlow = false) },
                         onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
                         onToggleSlowAudio = viewModel::toggleSlowAudio,
                         onToggleKeyboardHints = viewModel::toggleKeyboardHints,

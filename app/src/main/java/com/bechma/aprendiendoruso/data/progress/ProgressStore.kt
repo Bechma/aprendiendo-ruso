@@ -137,6 +137,10 @@ class ProgressStore(private val context: Context) {
         updateProgress { it.copy(themeMode = mode) }
     }
 
+    suspend fun setSelectedRussianVoice(voiceName: String?) {
+        updateProgress { it.copy(selectedRussianVoiceName = voiceName) }
+    }
+
     suspend fun resetProgress() {
         updateProgress { UserProgress() }
     }

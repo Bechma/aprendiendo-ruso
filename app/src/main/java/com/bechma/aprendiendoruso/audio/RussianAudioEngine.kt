@@ -7,6 +7,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.Voice
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,11 +15,23 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 
 /**
+ * Voz rusa disponible en el motor TTS nativo de Android.
+ */
+data class RussianVoiceOption(
+    val voiceName: String,
+    val displayLabel: String,
+    val isOffline: Boolean,
+    val qualityLabel: String
+)
+
+/**
  * Estado del motor de audio ruso (síntesis de voz TTS y reconocimiento de voz).
  */
 data class AudioEngineState(
     val ttsReady: Boolean = false,
     val russianVoiceAvailable: Boolean = false,
+    val availableRussianVoices: List<RussianVoiceOption> = emptyList(),
+    val activeVoiceName: String? = null,
     val isListening: Boolean = false,
     val speechRecognizerAvailable: Boolean = false,
     val lastSpokenHypotheses: List<String> = emptyList(),
@@ -27,7 +40,7 @@ data class AudioEngineState(
 
 /**
  * Controlador de audio nativo Android para ruso (ru-RU):
- * - TextToSpeech con modo normal (1.0x) y modo aprendizaje lento (0.65x).
+ * - TextToSpeech con modo normal (1.0x), modo lento (0.65x) y selección de voz rusa.
  * - SpeechRecognizer para retos de pronunciación hablando en voz alta.
  */
 class RussianAudioEngine(private val context: Context) {
@@ -43,28 +56,104 @@ class RussianAudioEngine(private val context: Context) {
     private var tts: TextToSpeech? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var onSpeechCallback: ((List<String>) -> Unit)? = null
+    private var pendingPreferredVoiceName: String? = null
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
             if (status == TextToSpeech.SUCCESS) {
-                val langResult = tts?.setLanguage(russianLocale)
+                val engine = tts
+                val langResult = engine?.setLanguage(russianLocale)
                 val available = langResult != TextToSpeech.LANG_MISSING_DATA &&
                     langResult != TextToSpeech.LANG_NOT_SUPPORTED
+                val russianVoices = discoverRussianVoices(engine)
+
                 _state.value = _state.value.copy(
                     ttsReady = true,
-                    russianVoiceAvailable = available,
-                    statusMessageEs = if (available) {
+                    russianVoiceAvailable = available || russianVoices.isNotEmpty(),
+                    availableRussianVoices = russianVoices,
+                    activeVoiceName = engine?.voice?.name,
+                    statusMessageEs = if (available || russianVoices.isNotEmpty()) {
                         null
                     } else {
-                        "Instala el paquete de voz ruso (ru-RU) en Ajustes de Android → Síntesis de voz para escuchar pronunciación nativa offline."
+                        "Instala un paquete de voz ruso (ru-RU) desde Ajustes → Voz rusa para escuchar pronunciación nativa."
                     }
                 )
+                pendingPreferredVoiceName?.let { applyVoiceByName(it) }
             } else {
                 _state.value = _state.value.copy(
                     ttsReady = false,
                     statusMessageEs = "No se pudo iniciar el sintetizador de voz en este dispositivo."
                 )
             }
+        }
+    }
+
+    private fun discoverRussianVoices(engine: TextToSpeech?): List<RussianVoiceOption> {
+        val rawVoices: Set<Voice> = try {
+            engine?.voices.orEmpty()
+        } catch (_: Exception) {
+            emptySet()
+        }
+        return rawVoices
+            .filter { it.locale?.language.equals("ru", ignoreCase = true) }
+            .sortedWith(
+                compareBy<Voice> { it.isNetworkConnectionRequired }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.name }
+            )
+            .mapIndexed { index, voice ->
+                val offline = !voice.isNetworkConnectionRequired
+                val shortCode = voice.name
+                    .substringAfterLast('-')
+                    .replace('_', ' ')
+                    .uppercase(Locale.ROOT)
+                    .take(10)
+                val qualityText = when {
+                    voice.quality >= Voice.QUALITY_HIGH -> "Alta"
+                    voice.quality >= Voice.QUALITY_NORMAL -> "Normal"
+                    else -> "Básica"
+                }
+                val modeText = if (offline) "Offline" else "Online"
+                RussianVoiceOption(
+                    voiceName = voice.name,
+                    displayLabel = "Voz rusa ${index + 1} ($shortCode · $modeText)",
+                    isOffline = offline,
+                    qualityLabel = qualityText
+                )
+            }
+    }
+
+    fun refreshVoices() {
+        val engine = tts ?: return
+        if (!_state.value.ttsReady) return
+        val voices = discoverRussianVoices(engine)
+        _state.value = _state.value.copy(
+            availableRussianVoices = voices,
+            russianVoiceAvailable = voices.isNotEmpty() || _state.value.russianVoiceAvailable
+        )
+    }
+
+    fun applyVoiceByName(voiceName: String?) {
+        pendingPreferredVoiceName = voiceName
+        val engine = tts ?: return
+        if (!_state.value.ttsReady) return
+
+        if (voiceName.isNullOrBlank()) {
+            engine.setLanguage(russianLocale)
+            _state.value = _state.value.copy(activeVoiceName = engine.voice?.name)
+            return
+        }
+
+        val target = try {
+            engine.voices?.firstOrNull { it.name == voiceName }
+        } catch (_: Exception) {
+            null
+        }
+        if (target != null) {
+            engine.voice = target
+            _state.value = _state.value.copy(activeVoiceName = target.name)
+        } else {
+            engine.setLanguage(russianLocale)
         }
     }
 

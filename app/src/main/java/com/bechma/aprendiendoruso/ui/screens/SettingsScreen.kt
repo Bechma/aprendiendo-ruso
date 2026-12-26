@@ -1,9 +1,12 @@
 package com.bechma.aprendiendoruso.ui.screens
 
+import android.content.Intent
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,16 +21,21 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.PhoneAndroid
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -42,24 +50,32 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     progress: UserProgress,
+    audioState: AudioEngineState,
     onOpenProgress: () -> Unit,
     onOpenReferences: () -> Unit,
     onSelectThemeMode: (AppThemeMode) -> Unit,
+    onSelectRussianVoice: (String?) -> Unit,
+    onRefreshVoices: () -> Unit,
+    onTestVoice: () -> Unit,
     onToggleHideTranslations: () -> Unit,
     onToggleSlowAudio: () -> Unit,
     onToggleKeyboardHints: () -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val rank = remember(progress.totalXp) { SrsEngine.calculateRank(progress.totalXp) }
     var showResetDialog by remember { mutableStateOf(false) }
 
@@ -151,6 +167,115 @@ fun SettingsScreen(
             }
         }
 
+        // Voz rusa (TTS nativo de Android)
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.RecordVoiceOver,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = "Voz rusa (TTS nativo)",
+                                style = MaterialTheme.typography.titleMedium
+                            )
+                        }
+                        IconButton(onClick = onRefreshVoices, modifier = Modifier.size(32.dp)) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Actualizar voces",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    Text(
+                        text = if (audioState.availableRussianVoices.isNotEmpty()) {
+                            "Elige la voz nativa rusa instalada en tu dispositivo (${audioState.availableRussianVoices.size} disponibles)."
+                        } else {
+                            "Se usará la voz rusa predeterminada de Android. Puedes descargar voces rusas adicionales en los ajustes TTS del sistema."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = progress.selectedRussianVoiceName == null,
+                            onClick = { onSelectRussianVoice(null) },
+                            label = { Text("Predeterminada") }
+                        )
+                        audioState.availableRussianVoices.take(8).forEach { voice ->
+                            FilterChip(
+                                selected = progress.selectedRussianVoiceName == voice.voiceName,
+                                onClick = { onSelectRussianVoice(voice.voiceName) },
+                                label = { Text(voice.displayLabel) }
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilledTonalButton(
+                            onClick = onTestVoice,
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text("Probar voz", style = MaterialTheme.typography.labelMedium)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                try {
+                                    context.startActivity(
+                                        Intent("com.android.settings.TTS_SETTINGS")
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                } catch (_: Exception) {
+                                    // Ajustes TTS no disponibles en este dispositivo
+                                }
+                            },
+                            modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text("Voces del sistema", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+        }
+
         // Preferencias de aprendizaje
         item {
             Card(
@@ -171,7 +296,7 @@ fun SettingsScreen(
 
                     SettingsSwitchRow(
                         title = "Ocultar traducciones por defecto",
-                        subtitle = "Muestra un botón a la derecha para revelar el español solo cuando quieras comprobarlo.",
+                        subtitle = "Usa el icono de traducción junto a cada frase para revelarla solo cuando quieras comprobarla.",
                         checked = progress.hideTranslationsByDefault,
                         onCheckedChange = { onToggleHideTranslations() }
                     )

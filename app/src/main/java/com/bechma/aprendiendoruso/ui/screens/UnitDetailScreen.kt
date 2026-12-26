@@ -46,8 +46,7 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.GrammarConcept
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
-import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
-import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
+import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -334,88 +333,48 @@ private fun VocabStudyCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = item.russianStressed,
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                        InlineAudioIcons(
-                            onPlayNormal = onSpeakNormal,
-                            onPlaySlow = onSpeakSlow
-                        )
-                    }
-                    Text(
-                        text = "${item.ipa} · ${item.transliterationEs}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    shape = RoundedCornerShape(8.dp),
-                    color = if (srsBox >= 3) semantic.successContainer
-                    else MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        text = "${item.partOfSpeech.labelEs} · SRS $srsBox/5",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = if (srsBox >= 3) semantic.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            RevealableTranslationRow(
+            RussianLineWithIcons(
+                russianText = item.russianStressed,
+                subtitle = "${item.ipa} · ${item.transliterationEs}",
                 translation = item.spanish,
                 resetKey = "vocab_word_${item.id}",
-                hideByDefault = hideTranslationsByDefault,
-                textStyle = MaterialTheme.typography.titleMedium
+                hideTranslationByDefault = hideTranslationsByDefault,
+                onPlayNormal = onSpeakNormal,
+                onPlaySlow = onSpeakSlow,
+                russianTextStyle = MaterialTheme.typography.titleLarge,
+                russianColor = MaterialTheme.colorScheme.primary,
+                translationTextStyle = MaterialTheme.typography.titleMedium,
+                trailingContent = {
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (srsBox >= 3) semantic.successContainer
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = "${item.partOfSpeech.labelEs} · SRS $srsBox/5",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = if (srsBox >= 3) semantic.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                        )
+                    }
+                }
             )
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                onClick = onSpeakExample
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        InlineAudioIcons(
-                            onPlayNormal = onSpeakExample,
-                            onPlaySlow = onSpeakExampleSlow
-                        )
-                        Text(
-                            text = item.exampleRuStressed,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    RevealableTranslationRow(
-                        translation = item.exampleEs,
-                        resetKey = "vocab_sent_${item.id}",
-                        hideByDefault = hideTranslationsByDefault
-                    )
-                }
+                RussianLineWithIcons(
+                    russianText = item.exampleRuStressed,
+                    translation = item.exampleEs,
+                    resetKey = "vocab_sent_${item.id}",
+                    hideTranslationByDefault = hideTranslationsByDefault,
+                    onPlayNormal = onSpeakExample,
+                    onPlaySlow = onSpeakExampleSlow,
+                    russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                    russianColor = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 10.dp)
+                )
             }
 
             Text(

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,18 +15,18 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.SpaceBar
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -43,7 +44,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,106 +57,117 @@ import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 
 /**
- * Botón a la derecha para revelar/ocultar la traducción sin mostrar texto de relleno cuando está oculta.
+ * Línea de texto en ruso con iconos puros (sin fondo ni borde) siempre a la izquierda:
+ * [Escuchar 1x] [Escuchar 0.65x] [Traducir] casi pegados.
+ * Al pulsar el icono de traducción se revela u oculta el texto en español debajo.
  */
 @Composable
-fun RevealableTranslationRow(
-    translation: String,
-    resetKey: Any,
-    hideByDefault: Boolean = true,
-    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
-    modifier: Modifier = Modifier
+fun RussianLineWithIcons(
+    russianText: String,
+    onPlayNormal: () -> Unit,
+    onPlaySlow: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    translation: String? = null,
+    resetKey: Any = russianText,
+    hideTranslationByDefault: Boolean = true,
+    russianTextStyle: TextStyle = MaterialTheme.typography.bodyLarge,
+    russianColor: Color = MaterialTheme.colorScheme.onSurface,
+    translationTextStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    trailingContent: (@Composable () -> Unit)? = null
 ) {
-    var revealed by remember(resetKey, hideByDefault) { mutableStateOf(!hideByDefault) }
+    var revealed by remember(resetKey, hideTranslationByDefault) {
+        mutableStateOf(!hideTranslationByDefault)
+    }
 
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.Top
     ) {
-        if (revealed) {
-            Text(
-                text = translation,
-                style = textStyle,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            Spacer(Modifier.width(8.dp))
-        } else {
-            Spacer(Modifier.weight(1f))
-        }
-        Surface(
-            onClick = { revealed = !revealed },
-            shape = RoundedCornerShape(10.dp),
-            color = if (revealed) MaterialTheme.colorScheme.primaryContainer
-            else MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
+        // Grupo de iconos minimalistas a la izquierda, casi pegados y sin apariencia de botón
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(0.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlayNormal),
+                contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                    contentDescription = if (revealed) "Ocultar traducción" else "Mostrar traducción",
-                    tint = if (revealed) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(16.dp)
+                    imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                    contentDescription = "Escuchar 1x",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(20.dp)
                 )
+            }
+            Box(
+                modifier = Modifier
+                    .size(28.dp)
+                    .clip(CircleShape)
+                    .clickable(onClick = onPlaySlow),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SlowMotionVideo,
+                    contentDescription = "Escuchar despacio 0.65x",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            if (translation != null) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .clickable { revealed = !revealed },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.Translate,
+                        contentDescription = if (revealed) "Ocultar traducción" else "Mostrar traducción",
+                        tint = if (revealed) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.width(6.dp))
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(top = 2.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text(
+                text = russianText,
+                style = russianTextStyle,
+                color = russianColor
+            )
+            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    text = if (revealed) "Ocultar" else "Traducción",
+                    text = subtitle,
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (revealed) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (translation != null && revealed) {
+                Text(
+                    text = translation,
+                    style = translationTextStyle,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
         }
-    }
-}
 
-/**
- * Iconos compactos en línea para escuchar a velocidad normal (1x) y lenta (0.65x).
- */
-@Composable
-fun InlineAudioIcons(
-    onPlayNormal: () -> Unit,
-    onPlaySlow: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            onClick = onPlayNormal,
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer
-        ) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = "Escuchar 1x",
-                tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier
-                    .padding(6.dp)
-                    .size(18.dp)
-            )
-        }
-        Surface(
-            onClick = onPlaySlow,
-            shape = RoundedCornerShape(8.dp),
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SlowMotionVideo,
-                contentDescription = "Escuchar despacio 0.65x",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier
-                    .padding(6.dp)
-                    .size(18.dp)
-            )
+        if (trailingContent != null) {
+            Spacer(Modifier.width(8.dp))
+            trailingContent()
         }
     }
 }

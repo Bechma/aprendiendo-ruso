@@ -62,8 +62,7 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.data.model.ReferenceCategory
-import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
-import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
+import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
 
@@ -496,71 +495,35 @@ private fun OpenEntryCard(
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                InlineAudioIcons(
-                    onPlayNormal = onSpeakNormal,
-                    onPlaySlow = onSpeakSlow
-                )
-                Text(
-                    text = entry.russianStressed,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-            RevealableTranslationRow(
+            RussianLineWithIcons(
+                russianText = entry.russianStressed,
+                subtitle = entry.metadataLabel,
                 translation = entry.translation,
                 resetKey = "open_tr_${entry.id}",
-                hideByDefault = hideTranslationsByDefault,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
-            )
-            Text(
-                text = entry.metadataLabel,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                hideTranslationByDefault = hideTranslationsByDefault,
+                onPlayNormal = onSpeakNormal,
+                onPlaySlow = onSpeakSlow,
+                russianTextStyle = MaterialTheme.typography.titleLarge,
+                russianColor = MaterialTheme.colorScheme.primary,
+                translationTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
             )
 
             entry.exampleSentenceRu?.let { exRu ->
                 Surface(
                     shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
-                    onClick = { onSpeakSentence?.invoke() }
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            InlineAudioIcons(
-                                onPlayNormal = { onSpeakSentence?.invoke() },
-                                onPlaySlow = { onSpeakSentenceSlow?.invoke() }
-                            )
-                            Text(
-                                text = exRu,
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                        entry.exampleSentenceTranslation?.let { tr ->
-                            RevealableTranslationRow(
-                                translation = tr,
-                                resetKey = "open_sent_${entry.id}",
-                                hideByDefault = hideTranslationsByDefault
-                            )
-                        }
-                    }
+                    RussianLineWithIcons(
+                        russianText = exRu,
+                        translation = entry.exampleSentenceTranslation,
+                        resetKey = "open_sent_${entry.id}",
+                        hideTranslationByDefault = hideTranslationsByDefault,
+                        onPlayNormal = { onSpeakSentence?.invoke() },
+                        onPlaySlow = { onSpeakSentenceSlow?.invoke() },
+                        russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+                        russianColor = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(10.dp)
+                    )
                 }
             }
 

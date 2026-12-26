@@ -64,8 +64,8 @@ import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
-import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
+import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
 
@@ -501,26 +501,17 @@ fun ChallengeSessionScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = question.phraseRuStressed,
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "${question.ipa} · ${question.transliterationEs}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            RevealableTranslationRow(
+                            RussianLineWithIcons(
+                                russianText = question.phraseRuStressed,
+                                subtitle = "${question.ipa} · ${question.transliterationEs}",
                                 translation = "«${question.meaningEs}»",
                                 resetKey = "speak_tr_${question.id}",
-                                hideByDefault = hideTranslationsByDefault,
-                                textStyle = MaterialTheme.typography.titleMedium
-                            )
-                            RussianAudioControls(
+                                hideTranslationByDefault = hideTranslationsByDefault,
                                 onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
-                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) }
+                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) },
+                                russianTextStyle = MaterialTheme.typography.headlineMedium,
+                                russianColor = MaterialTheme.colorScheme.primary,
+                                translationTextStyle = MaterialTheme.typography.titleMedium
                             )
                             Surface(
                                 shape = RoundedCornerShape(10.dp),

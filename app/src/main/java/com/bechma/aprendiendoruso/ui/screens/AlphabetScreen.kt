@@ -16,11 +16,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,18 +34,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
-import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 
 @Composable
 fun AlphabetScreen(
-    showKeyboardHints: Boolean,
     hideTranslationsByDefault: Boolean,
     onSpeakRussian: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -116,7 +117,7 @@ fun AlphabetScreen(
                     FilterChip(
                         selected = showWritingLab,
                         onClick = { showWritingLab = !showWritingLab },
-                        label = { Text("Pizarra teclado") }
+                        label = { Text("Pizarra libre") }
                     )
                 }
             }
@@ -139,37 +140,27 @@ fun AlphabetScreen(
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = "Prueba a escribir palabras como «привет», «спасибо» o tu propio nombre y pulsa Escuchar.",
+                            text = "Escribe palabras como «привет», «спасибо» o tu propio nombre con tu teclado ruso y escúchalas.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Surface(
+                        OutlinedTextField(
+                            value = practiceText,
+                            onValueChange = { practiceText = it },
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-                        ) {
-                            Text(
-                                text = practiceText.ifBlank { "Escribe aquí usando el teclado ruso..." },
-                                style = MaterialTheme.typography.titleLarge,
-                                color = if (practiceText.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant
-                                else MaterialTheme.colorScheme.onSurface,
-                                modifier = Modifier.padding(14.dp)
+                            label = { Text("Escribe en cirílico") },
+                            textStyle = MaterialTheme.typography.titleLarge,
+                            keyboardOptions = KeyboardOptions(
+                                hintLocales = LocaleList("ru-RU"),
+                                autoCorrectEnabled = false
                             )
-                        }
+                        )
                         if (practiceText.isNotBlank()) {
                             RussianAudioControls(
                                 onPlayNormal = { onSpeakRussian(practiceText, false) },
                                 onPlaySlow = { onSpeakRussian(practiceText, true) }
                             )
                         }
-                        IntegratedCyrillicKeyboard(
-                            showPhoneticHints = showKeyboardHints,
-                            onCharTyped = { practiceText += it },
-                            onBackspace = { if (practiceText.isNotEmpty()) practiceText = practiceText.dropLast(1) },
-                            onSpace = { practiceText += " " },
-                            onClear = { practiceText = "" }
-                        )
                     }
                 }
             }

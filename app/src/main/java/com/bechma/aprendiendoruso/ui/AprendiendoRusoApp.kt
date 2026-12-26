@@ -143,7 +143,6 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
 
                 composable(MainTab.Alphabet.route) {
                     AlphabetScreen(
-                        showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
                         hideTranslationsByDefault = progress.hideTranslationsByDefault,
                         onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
                     )
@@ -179,7 +178,6 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                         onTestVoice = { viewModel.speakRussian("Привет! Как дела?", forceSlow = false) },
                         onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
                         onToggleSlowAudio = viewModel::toggleSlowAudio,
-                        onToggleKeyboardHints = viewModel::toggleKeyboardHints,
                         onResetProgress = viewModel::resetProgress
                     )
                 }
@@ -233,7 +231,6 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                     ChallengeSessionScreen(
                         session = activeSession,
                         audioState = audioState,
-                        showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
                         hideTranslationsByDefault = progress.hideTranslationsByDefault,
                         onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
                         onStartListening = { cb -> viewModel.startSpeechRecognition(cb) },

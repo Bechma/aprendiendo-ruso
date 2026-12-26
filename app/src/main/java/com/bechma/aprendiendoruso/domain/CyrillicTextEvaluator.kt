@@ -156,51 +156,5 @@ object CyrillicTextEvaluator {
         }
         return prev[n]
     }
-
-    /**
-     * Teclado ruso estándar ЙЦУКЕН con pistas fonéticas orientadas a hispanohablantes.
-     */
-    data class CyrillicKey(val char: String, val hintEs: String)
-
-    val keyboardRows: List<List<CyrillicKey>> = listOf(
-        listOf(
-            CyrillicKey("й", "i"),
-            CyrillicKey("ц", "ts"),
-            CyrillicKey("у", "u"),
-            CyrillicKey("к", "k"),
-            CyrillicKey("е", "ye"),
-            CyrillicKey("н", "n"),
-            CyrillicKey("г", "g"),
-            CyrillicKey("ш", "sh"),
-            CyrillicKey("щ", "sh'"),
-            CyrillicKey("з", "z"),
-            CyrillicKey("х", "j")
-        ),
-        listOf(
-            CyrillicKey("ф", "f"),
-            CyrillicKey("ы", "y"),
-            CyrillicKey("в", "v"),
-            CyrillicKey("а", "a"),
-            CyrillicKey("п", "p"),
-            CyrillicKey("р", "r"),
-            CyrillicKey("о", "o"),
-            CyrillicKey("л", "l"),
-            CyrillicKey("д", "d"),
-            CyrillicKey("ж", "zh"),
-            CyrillicKey("э", "e")
-        ),
-        listOf(
-            CyrillicKey("я", "ya"),
-            CyrillicKey("ч", "ch"),
-            CyrillicKey("с", "s"),
-            CyrillicKey("м", "m"),
-            CyrillicKey("и", "i"),
-            CyrillicKey("т", "t"),
-            CyrillicKey("ь", "´"),
-            CyrillicKey("б", "b"),
-            CyrillicKey("ю", "yu"),
-            CyrillicKey("ё", "yo"),
-            CyrillicKey("ъ", "·")
-        )
-    )
 }
+

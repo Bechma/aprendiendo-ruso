@@ -51,7 +51,7 @@ private val arenaGames = listOf(
     ArenaGameTile(
         mode = ChallengeType.CYRILLIC_WRITING,
         title = "Taller de Escritura Cirílica",
-        description = "Escribe palabras y formas rusas con teclado cirílico integrado ЙЦУКЕН y pistas fonéticas.",
+        description = "Escribe palabras y formas rusas usando el teclado cirílico de tu dispositivo.",
         icon = Icons.Filled.Keyboard,
         badge = "Escritura"
     ),

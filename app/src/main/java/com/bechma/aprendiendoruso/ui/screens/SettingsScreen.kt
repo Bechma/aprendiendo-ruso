@@ -71,7 +71,6 @@ fun SettingsScreen(
     onTestVoice: () -> Unit,
     onToggleHideTranslations: () -> Unit,
     onToggleSlowAudio: () -> Unit,
-    onToggleKeyboardHints: () -> Unit,
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -308,15 +307,6 @@ fun SettingsScreen(
                         subtitle = "Facilita distinguir sílabas, acento tónico y palatalización.",
                         checked = progress.slowAudioDefault,
                         onCheckedChange = { onToggleSlowAudio() }
-                    )
-
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
-
-                    SettingsSwitchRow(
-                        title = "Pistas fonéticas en el teclado cirílico",
-                        subtitle = "Desactívalas cuando ya domines la distribución rusa ЙЦУКЕН.",
-                        checked = progress.showPhoneticHintsOnKeyboard,
-                        onCheckedChange = { onToggleKeyboardHints() }
                     )
                 }
             }

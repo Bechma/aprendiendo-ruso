@@ -125,10 +125,6 @@ class ProgressStore(private val context: Context) {
         updateProgress { it.copy(slowAudioDefault = !it.slowAudioDefault) }
     }
 
-    suspend fun toggleKeyboardHints() {
-        updateProgress { it.copy(showPhoneticHintsOnKeyboard = !it.showPhoneticHintsOnKeyboard) }
-    }
-
     suspend fun toggleHideTranslationsByDefault() {
         updateProgress { it.copy(hideTranslationsByDefault = !it.hideTranslationsByDefault) }
     }

@@ -320,10 +320,6 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch { progressStore.toggleSlowAudio() }
     }
 
-    fun toggleKeyboardHints() {
-        viewModelScope.launch { progressStore.toggleKeyboardHints() }
-    }
-
     fun toggleHideTranslationsByDefault() {
         viewModelScope.launch { progressStore.toggleHideTranslationsByDefault() }
     }

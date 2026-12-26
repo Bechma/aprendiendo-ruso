@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -54,16 +56,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
-import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
@@ -74,7 +79,6 @@ import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
 fun ChallengeSessionScreen(
     session: ActiveSessionState?,
     audioState: AudioEngineState,
-    showKeyboardHints: Boolean,
     hideTranslationsByDefault: Boolean,
     onSpeakRussian: (String, Boolean) -> Unit,
     onStartListening: ((List<String>) -> Unit) -> Unit,
@@ -307,6 +311,28 @@ fun ChallengeSessionScreen(
                 }
 
                 is ChallengeQuestion.CyrillicWriting -> {
+                    val focusRequester = remember(question.id) { FocusRequester() }
+                    val submitWriting = {
+                        val eval = CyrillicTextEvaluator.evaluateWrittenAnswer(
+                            userInput = typedText,
+                            expected = question.expectedRuPlain,
+                            acceptedAlternatives = question.acceptedAnswers
+                        )
+                        answered = true
+                        wasCorrect = eval.isMatch
+                        feedbackBannerText = when {
+                            eval.isMatch && eval.usedYoFallback ->
+                                "¡Correcto! Nota: en ruso completo se escribe con 'ё': ${question.expectedRuStressed}."
+                            eval.isMatch -> "¡Excelente escritura cirílica! (${question.expectedRuStressed})"
+                            else -> "Casi (${eval.similarityPercent}%). Se escribe: ${question.expectedRuStressed}"
+                        }
+                        onSubmitAnswer(question, eval.isMatch)
+                    }
+
+                    LaunchedEffect(question.id) {
+                        focusRequester.requestFocus()
+                    }
+
                     Text(
                         text = question.promptEs,
                         style = MaterialTheme.typography.titleLarge
@@ -348,39 +374,30 @@ fun ChallengeSessionScreen(
                     OutlinedTextField(
                         value = typedText,
                         onValueChange = { if (!answered) typedText = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text("Escribe en cirílico (teclado integrado o sistema)") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focusRequester),
+                        label = { Text("Escribe en cirílico") },
                         singleLine = true,
                         enabled = !answered,
-                        textStyle = MaterialTheme.typography.titleLarge
+                        textStyle = MaterialTheme.typography.titleLarge,
+                        keyboardOptions = KeyboardOptions(
+                            hintLocales = LocaleList("ru-RU"),
+                            autoCorrectEnabled = false,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (!answered && typedText.isNotBlank()) {
+                                    submitWriting()
+                                }
+                            }
+                        )
                     )
 
                     if (!answered) {
-                        IntegratedCyrillicKeyboard(
-                            showPhoneticHints = showKeyboardHints,
-                            onCharTyped = { typedText += it },
-                            onBackspace = { if (typedText.isNotEmpty()) typedText = typedText.dropLast(1) },
-                            onSpace = { typedText += " " },
-                            onClear = { typedText = "" }
-                        )
-
                         Button(
-                            onClick = {
-                                val eval = CyrillicTextEvaluator.evaluateWrittenAnswer(
-                                    userInput = typedText,
-                                    expected = question.expectedRuPlain,
-                                    acceptedAlternatives = question.acceptedAnswers
-                                )
-                                answered = true
-                                wasCorrect = eval.isMatch
-                                feedbackBannerText = when {
-                                    eval.isMatch && eval.usedYoFallback ->
-                                        "¡Correcto! Nota: en ruso completo se escribe con 'ё': ${question.expectedRuStressed}."
-                                    eval.isMatch -> "¡Excelente escritura cirílica! (${question.expectedRuStressed})"
-                                    else -> "Casi (${eval.similarityPercent}%). Se escribe: ${question.expectedRuStressed}"
-                                }
-                                onSubmitAnswer(question, eval.isMatch)
-                            },
+                            onClick = { submitWriting() },
                             enabled = typedText.isNotBlank(),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),

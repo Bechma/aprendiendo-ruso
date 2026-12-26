@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SlowMotionVideo
-import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -56,11 +54,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
-import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 
 /**
  * Clave de reproducción TTS actualmente activa (`texto|normal` o `texto|slow`).
@@ -148,7 +144,7 @@ fun RussianLineWithIcons(
                     modifier = Modifier.size(20.dp)
                 )
             }
-            if (translation != null) {
+            if (translation != null && hideTranslationByDefault) {
                 Box(
                     modifier = Modifier
                         .size(28.dp)
@@ -187,7 +183,7 @@ fun RussianLineWithIcons(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            if (translation != null && revealed) {
+            if (translation != null && (!hideTranslationByDefault || revealed)) {
                 Text(
                     text = translation,
                     style = translationTextStyle,
@@ -392,145 +388,3 @@ private fun ReferencesBottomSheetContent(
     }
 }
 
-/**
- * Teclado cirílico ruso integrado (distribución estándar ЙЦУКЕН) con pistas fonéticas
- * opcionales para hispanohablantes, ideal para aprender a escribir ruso desde cero.
- */
-@Composable
-fun IntegratedCyrillicKeyboard(
-    showPhoneticHints: Boolean,
-    onCharTyped: (String) -> Unit,
-    onBackspace: () -> Unit,
-    onSpace: () -> Unit,
-    onClear: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            CyrillicTextEvaluator.keyboardRows.forEach { rowKeys ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    rowKeys.forEach { key ->
-                        Surface(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(if (showPhoneticHints) 48.dp else 40.dp)
-                                .clickable { onCharTyped(key.char) },
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            shadowElevation = 1.dp
-                        ) {
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            ) {
-                                Text(
-                                    text = key.char,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                if (showPhoneticHints) {
-                                    Text(
-                                        text = key.hintEs,
-                                        fontSize = 9.sp,
-                                        lineHeight = 10.sp,
-                                        color = MaterialTheme.colorScheme.primary
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Fila de controles: Limpiar, Espacio, Borrar
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
-                    modifier = Modifier
-                        .weight(1.2f)
-                        .height(40.dp)
-                        .clickable { onClear() },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Borrar todo",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(2.2f)
-                        .height(40.dp)
-                        .clickable { onSpace() },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 1.dp
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SpaceBar,
-                            contentDescription = "Espacio",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = "Espacio",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                Surface(
-                    modifier = Modifier
-                        .weight(1.2f)
-                        .height(40.dp)
-                        .clickable { onBackspace() },
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
-                ) {
-                    Row(
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.Backspace,
-                            contentDescription = "Borrar letra",
-                            modifier = Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                    }
-                }
-            }
-        }
-    }
-}

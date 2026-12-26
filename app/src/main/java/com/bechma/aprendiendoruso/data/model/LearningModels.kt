@@ -228,7 +228,6 @@ data class UserProgress(
     val srsItems: Map<String, SrsItemState> = emptyMap(),
     val importedEntries: List<ImportedOpenEntry> = emptyList(),
     val slowAudioDefault: Boolean = false,
-    val showPhoneticHintsOnKeyboard: Boolean = true,
     val hideTranslationsByDefault: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val selectedRussianVoiceName: String? = null

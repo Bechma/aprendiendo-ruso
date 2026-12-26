@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
@@ -42,9 +43,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -60,6 +63,7 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.data.model.ReferenceCategory
+import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
 import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
@@ -69,6 +73,7 @@ import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
 fun ReferencesScreen(
     openDataState: OpenDataUiState,
     importedEntries: List<ImportedOpenEntry>,
+    hideTranslationsByDefault: Boolean,
     onSelectProvider: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: (String?) -> Unit,
@@ -77,39 +82,59 @@ fun ReferencesScreen(
     onRemoveImportedEntry: (String) -> Unit,
     onPracticeImportedDeck: () -> Unit,
     onSpeakRussian: (String, Boolean) -> Unit,
+    onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
-    Column(modifier = modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = selectedTab) {
-            Tab(
-                selected = selectedTab == 0,
-                onClick = { selectedTab = 0 },
-                text = { Text("Fuentes (${CurriculumRepository.references.size})") }
-            )
-            Tab(
-                selected = selectedTab == 1,
-                onClick = { selectedTab = 1 },
-                text = { Text("Open Data (${importedEntries.size})") }
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            TopAppBar(
+                title = { Text("Fuentes y Open Data") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                    }
+                }
             )
         }
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+        ) {
+            PrimaryTabRow(selectedTabIndex = selectedTab) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = { Text("Fuentes (${CurriculumRepository.references.size})") }
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = { Text("Open Data (${importedEntries.size})") }
+                )
+            }
 
-        if (selectedTab == 0) {
-            VerifiedReferencesTab()
-        } else {
-            OpenDataImportTab(
-                state = openDataState,
-                importedEntries = importedEntries,
-                onSelectProvider = onSelectProvider,
-                onQueryChange = onQueryChange,
-                onSearch = onSearch,
-                onImportEntry = onImportEntry,
-                onImportStarterPack = onImportStarterPack,
-                onRemoveImportedEntry = onRemoveImportedEntry,
-                onPracticeImportedDeck = onPracticeImportedDeck,
-                onSpeakRussian = onSpeakRussian
-            )
+            if (selectedTab == 0) {
+                VerifiedReferencesTab()
+            } else {
+                OpenDataImportTab(
+                    state = openDataState,
+                    importedEntries = importedEntries,
+                    hideTranslationsByDefault = hideTranslationsByDefault,
+                    onSelectProvider = onSelectProvider,
+                    onQueryChange = onQueryChange,
+                    onSearch = onSearch,
+                    onImportEntry = onImportEntry,
+                    onImportStarterPack = onImportStarterPack,
+                    onRemoveImportedEntry = onRemoveImportedEntry,
+                    onPracticeImportedDeck = onPracticeImportedDeck,
+                    onSpeakRussian = onSpeakRussian
+                )
+            }
         }
     }
 }
@@ -193,6 +218,7 @@ private fun VerifiedReferencesTab() {
 private fun OpenDataImportTab(
     state: OpenDataUiState,
     importedEntries: List<ImportedOpenEntry>,
+    hideTranslationsByDefault: Boolean,
     onSelectProvider: (String) -> Unit,
     onQueryChange: (String) -> Unit,
     onSearch: (String?) -> Unit,
@@ -323,6 +349,7 @@ private fun OpenDataImportTab(
                 OpenEntryCard(
                     entry = entry,
                     isSaved = alreadySaved,
+                    hideTranslationsByDefault = hideTranslationsByDefault,
                     onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
                     onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
                     onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
@@ -391,6 +418,7 @@ private fun OpenDataImportTab(
             OpenEntryCard(
                 entry = entry,
                 isSaved = true,
+                hideTranslationsByDefault = hideTranslationsByDefault,
                 onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
                 onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
                 onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
@@ -416,6 +444,7 @@ private fun OpenDataImportTab(
 private fun OpenEntryCard(
     entry: ImportedOpenEntry,
     isSaved: Boolean,
+    hideTranslationsByDefault: Boolean,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
     onSpeakSentence: (() -> Unit)?,
@@ -465,10 +494,12 @@ private fun OpenEntryCard(
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text(
-                text = entry.translation,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium
+            RevealableTranslationRow(
+                translation = entry.translation,
+                resetKey = "open_tr_${entry.id}",
+                hideByDefault = hideTranslationsByDefault,
+                placeholder = "Traducción oculta",
+                textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
             )
             Text(
                 text = entry.metadataLabel,
@@ -486,7 +517,7 @@ private fun OpenEntryCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
@@ -510,10 +541,11 @@ private fun OpenEntryCard(
                             fontWeight = FontWeight.SemiBold
                         )
                         entry.exampleSentenceTranslation?.let { tr ->
-                            Text(
-                                text = tr,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            RevealableTranslationRow(
+                                translation = tr,
+                                resetKey = "open_sent_${entry.id}",
+                                hideByDefault = hideTranslationsByDefault,
+                                placeholder = "Traducción de la frase oculta"
                             )
                         }
                     }

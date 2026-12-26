@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
@@ -126,6 +127,14 @@ class ProgressStore(private val context: Context) {
 
     suspend fun toggleKeyboardHints() {
         updateProgress { it.copy(showPhoneticHintsOnKeyboard = !it.showPhoneticHintsOnKeyboard) }
+    }
+
+    suspend fun toggleHideTranslationsByDefault() {
+        updateProgress { it.copy(hideTranslationsByDefault = !it.hideTranslationsByDefault) }
+    }
+
+    suspend fun setThemeMode(mode: AppThemeMode) {
+        updateProgress { it.copy(themeMode = mode) }
     }
 
     suspend fun resetProgress() {

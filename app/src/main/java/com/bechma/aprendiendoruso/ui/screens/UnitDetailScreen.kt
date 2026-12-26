@@ -47,6 +47,7 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.GrammarConcept
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
+import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
 import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
@@ -197,6 +198,7 @@ fun UnitDetailScreen(
                         VocabStudyCard(
                             item = item,
                             srsBox = srsBox,
+                            hideTranslationsByDefault = progress.hideTranslationsByDefault,
                             onSpeakNormal = { onSpeakRussian(item.russianPlain, false) },
                             onSpeakSlow = { onSpeakRussian(item.russianPlain, true) },
                             onSpeakExample = { onSpeakRussian(item.exampleRuPlain, false) },
@@ -316,6 +318,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
 private fun VocabStudyCard(
     item: VocabItem,
     srsBox: Int,
+    hideTranslationsByDefault: Boolean,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
     onSpeakExample: () -> Unit,
@@ -363,9 +366,12 @@ private fun VocabStudyCard(
                 }
             }
 
-            Text(
-                text = item.spanish,
-                style = MaterialTheme.typography.titleMedium
+            RevealableTranslationRow(
+                translation = item.spanish,
+                resetKey = "vocab_word_${item.id}",
+                hideByDefault = hideTranslationsByDefault,
+                placeholder = "Traducción oculta",
+                textStyle = MaterialTheme.typography.titleMedium
             )
 
             RussianAudioControls(
@@ -383,7 +389,7 @@ private fun VocabStudyCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -407,12 +413,12 @@ private fun VocabStudyCard(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(
-                        text = item.exampleEs,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    RevealableTranslationRow(
+                        translation = item.exampleEs,
+                        resetKey = "vocab_sent_${item.id}",
+                        hideByDefault = hideTranslationsByDefault,
+                        placeholder = "Traducción de la frase oculta"
                     )
-                    Spacer(Modifier.height(2.dp))
                     RussianAudioControls(
                         onPlayNormal = onSpeakExample,
                         onPlaySlow = onSpeakExampleSlow,

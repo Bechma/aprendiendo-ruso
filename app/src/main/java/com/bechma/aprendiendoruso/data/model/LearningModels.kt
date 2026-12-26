@@ -205,6 +205,13 @@ data class ImportedOpenEntry(
     val exampleSentenceTranslation: String? = null
 )
 
+@Serializable
+enum class AppThemeMode(val labelEs: String) {
+    SYSTEM("Sistema"),
+    LIGHT("Claro"),
+    DARK("Oscuro")
+}
+
 /**
  * Progreso persistente completo del estudiante.
  */
@@ -221,7 +228,9 @@ data class UserProgress(
     val srsItems: Map<String, SrsItemState> = emptyMap(),
     val importedEntries: List<ImportedOpenEntry> = emptyList(),
     val slowAudioDefault: Boolean = false,
-    val showPhoneticHintsOnKeyboard: Boolean = true
+    val showPhoneticHintsOnKeyboard: Boolean = true,
+    val hideTranslationsByDefault: Boolean = true,
+    val themeMode: AppThemeMode = AppThemeMode.SYSTEM
 )
 
 /**

@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.SpaceBar
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
@@ -49,6 +51,61 @@ import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
+
+/**
+ * Fila de traducción oculta por defecto con botón de mostrar/ocultar a la derecha.
+ */
+@Composable
+fun RevealableTranslationRow(
+    translation: String,
+    resetKey: Any,
+    hideByDefault: Boolean = true,
+    placeholder: String = "Traducción oculta",
+    textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
+    modifier: Modifier = Modifier
+) {
+    var revealed by remember(resetKey, hideByDefault) { mutableStateOf(!hideByDefault) }
+
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = if (revealed) translation else placeholder,
+            style = textStyle,
+            color = if (revealed) MaterialTheme.colorScheme.onSurface
+            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f),
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Surface(
+            onClick = { revealed = !revealed },
+            shape = RoundedCornerShape(10.dp),
+            color = if (revealed) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            else MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.35f))
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Icon(
+                    imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                    contentDescription = if (revealed) "Ocultar traducción" else "Mostrar traducción",
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Text(
+                    text = if (revealed) "Ocultar" else "Ver",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+    }
+}
 
 /**
  * Controles compactos para reproducir audio ruso a velocidad normal o lenta (0.65x).

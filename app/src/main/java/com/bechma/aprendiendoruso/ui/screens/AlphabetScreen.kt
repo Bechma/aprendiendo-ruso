@@ -40,12 +40,14 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
+import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
 
 @Composable
 fun AlphabetScreen(
     showKeyboardHints: Boolean,
+    hideTranslationsByDefault: Boolean,
     onSpeakRussian: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -82,6 +84,7 @@ fun AlphabetScreen(
         item {
             SelectedLetterSpotlightCard(
                 letter = selectedLetter,
+                hideTranslationsByDefault = hideTranslationsByDefault,
                 onSpeakNormal = { onSpeakRussian(selectedLetter.exampleWordPlain, false) },
                 onSpeakSlow = { onSpeakRussian(selectedLetter.exampleWordPlain, true) },
                 onSpeakSentence = { onSpeakRussian(selectedLetter.exampleSentenceRuPlain, false) }
@@ -216,6 +219,7 @@ fun AlphabetScreen(
 @Composable
 private fun SelectedLetterSpotlightCard(
     letter: CyrillicLetter,
+    hideTranslationsByDefault: Boolean,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
     onSpeakSentence: () -> Unit
@@ -302,7 +306,7 @@ private fun SelectedLetterSpotlightCard(
                         color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "${letter.exampleIpa} · «${letter.exampleSpanish}»",
+                        text = letter.exampleIpa,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -314,6 +318,13 @@ private fun SelectedLetterSpotlightCard(
                 )
             }
 
+            RevealableTranslationRow(
+                translation = "«${letter.exampleSpanish}»",
+                resetKey = "letter_word_${letter.order}",
+                hideByDefault = hideTranslationsByDefault,
+                placeholder = "Traducción de la palabra oculta"
+            )
+
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f),
@@ -323,7 +334,7 @@ private fun SelectedLetterSpotlightCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -346,10 +357,11 @@ private fun SelectedLetterSpotlightCard(
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Text(
-                        text = letter.exampleSentenceEs,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    RevealableTranslationRow(
+                        translation = letter.exampleSentenceEs,
+                        resetKey = "letter_sent_${letter.order}",
+                        hideByDefault = hideTranslationsByDefault,
+                        placeholder = "Traducción de la frase oculta"
                     )
                 }
             }

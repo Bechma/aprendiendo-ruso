@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
+import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.ChallengeType
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.UserProgress
@@ -302,6 +303,14 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleKeyboardHints() {
         viewModelScope.launch { progressStore.toggleKeyboardHints() }
+    }
+
+    fun toggleHideTranslationsByDefault() {
+        viewModelScope.launch { progressStore.toggleHideTranslationsByDefault() }
+    }
+
+    fun setThemeMode(mode: AppThemeMode) {
+        viewModelScope.launch { progressStore.setThemeMode(mode) }
     }
 
     fun resetProgress() {

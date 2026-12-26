@@ -1,11 +1,11 @@
 package com.bechma.aprendiendoruso.ui
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
-import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -29,6 +29,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.ChallengeType
 import com.bechma.aprendiendoruso.ui.screens.AlphabetScreen
 import com.bechma.aprendiendoruso.ui.screens.ArenaScreen
@@ -37,23 +38,23 @@ import com.bechma.aprendiendoruso.ui.screens.MemoryGameScreen
 import com.bechma.aprendiendoruso.ui.screens.ProgressScreen
 import com.bechma.aprendiendoruso.ui.screens.ReferencesScreen
 import com.bechma.aprendiendoruso.ui.screens.RutaScreen
+import com.bechma.aprendiendoruso.ui.screens.SettingsScreen
 import com.bechma.aprendiendoruso.ui.screens.UnitDetailScreen
+import com.bechma.aprendiendoruso.ui.theme.AprendiendoRusoTheme
 import com.bechma.aprendiendoruso.ui.viewmodel.LearningViewModel
 
 private sealed class MainTab(val route: String, val label: String, val icon: ImageVector) {
     data object Ruta : MainTab("ruta", "Ruta", Icons.Filled.Explore)
     data object Alphabet : MainTab("alphabet", "Cirílico", Icons.Filled.Abc)
     data object Arena : MainTab("arena", "Retos", Icons.Filled.SportsEsports)
-    data object References : MainTab("references", "Fuentes", Icons.AutoMirrored.Filled.MenuBook)
-    data object Progress : MainTab("progress", "Progreso", Icons.Filled.BarChart)
+    data object Settings : MainTab("settings", "Ajustes", Icons.Filled.Settings)
 }
 
 private val mainTabs = listOf(
     MainTab.Ruta,
     MainTab.Alphabet,
     MainTab.Arena,
-    MainTab.References,
-    MainTab.Progress
+    MainTab.Settings
 )
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -66,162 +67,185 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
     val memoryDeck by viewModel.memoryDeck.collectAsStateWithLifecycle()
     val openDataState by viewModel.openDataState.collectAsStateWithLifecycle()
 
-    val navBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentDestination = navBackStackEntry?.destination
-    val isTopLevel = mainTabs.any { tab ->
-        currentDestination?.hierarchy?.any { it.route == tab.route } == true
+    val isDark = when (progress.themeMode) {
+        AppThemeMode.SYSTEM -> isSystemInDarkTheme()
+        AppThemeMode.LIGHT -> false
+        AppThemeMode.DARK -> true
     }
 
-    Scaffold(
-        topBar = {
-            if (isTopLevel) {
-                CenterAlignedTopAppBar(
-                    title = {
-                        Text(
-                            text = "Aprendiendo Ruso · Ру́сский",
-                            style = MaterialTheme.typography.titleLarge,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            if (isTopLevel) {
-                NavigationBar {
-                    mainTabs.forEach { tab ->
-                        val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                        NavigationBarItem(
-                            selected = selected,
-                            onClick = {
-                                navController.navigate(tab.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
+    AprendiendoRusoTheme(darkTheme = isDark) {
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val currentDestination = navBackStackEntry?.destination
+        val isTopLevel = mainTabs.any { tab ->
+            currentDestination?.hierarchy?.any { it.route == tab.route } == true
+        }
+
+        Scaffold(
+            topBar = {
+                if (isTopLevel) {
+                    CenterAlignedTopAppBar(
+                        title = {
+                            Text(
+                                text = "Aprendiendo Ruso · Ру́сский",
+                                style = MaterialTheme.typography.titleLarge,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    )
+                }
+            },
+            bottomBar = {
+                if (isTopLevel) {
+                    NavigationBar {
+                        mainTabs.forEach { tab ->
+                            val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    navController.navigate(tab.route) {
+                                        popUpTo(navController.graph.findStartDestination().id) {
+                                            saveState = true
+                                        }
+                                        launchSingleTop = true
+                                        restoreState = true
                                     }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) }
-                        )
+                                },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label) }
+                            )
+                        }
                     }
                 }
             }
-        }
-    ) { innerPadding ->
-        NavHost(
-            navController = navController,
-            startDestination = MainTab.Ruta.route,
-            modifier = if (isTopLevel) Modifier.padding(innerPadding) else Modifier
-        ) {
-            composable(MainTab.Ruta.route) {
-                RutaScreen(
-                    progress = progress,
-                    onOpenUnit = { unitId -> navController.navigate("unit/$unitId") },
-                    onPlayUnit = { unitId ->
-                        viewModel.startUnitSession(unitId)
-                        navController.navigate("session")
-                    },
-                    onStartDailyChallenge = {
-                        viewModel.startDailyChallenge()
-                        navController.navigate("session")
-                    }
-                )
-            }
-
-            composable(MainTab.Alphabet.route) {
-                AlphabetScreen(
-                    showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
-                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
-                )
-            }
-
-            composable(MainTab.Arena.route) {
-                ArenaScreen(
-                    onLaunchDailyChallenge = {
-                        viewModel.startDailyChallenge()
-                        navController.navigate("session")
-                    },
-                    onLaunchArenaMode = { mode ->
-                        if (mode == ChallengeType.MEMORY_MATCH) {
-                            viewModel.startMemoryGame(null)
-                            navController.navigate("memory")
-                        } else {
-                            viewModel.startArenaMode(mode)
+        ) { innerPadding ->
+            NavHost(
+                navController = navController,
+                startDestination = MainTab.Ruta.route,
+                modifier = if (isTopLevel) Modifier.padding(innerPadding) else Modifier
+            ) {
+                composable(MainTab.Ruta.route) {
+                    RutaScreen(
+                        progress = progress,
+                        onOpenUnit = { unitId -> navController.navigate("unit/$unitId") },
+                        onPlayUnit = { unitId ->
+                            viewModel.startUnitSession(unitId)
+                            navController.navigate("session")
+                        },
+                        onStartDailyChallenge = {
+                            viewModel.startDailyChallenge()
                             navController.navigate("session")
                         }
-                    }
-                )
-            }
+                    )
+                }
 
-            composable(MainTab.References.route) {
-                ReferencesScreen(
-                    openDataState = openDataState,
-                    importedEntries = progress.importedEntries,
-                    onSelectProvider = viewModel::selectOpenDataProvider,
-                    onQueryChange = viewModel::updateOpenDataQuery,
-                    onSearch = viewModel::searchOpenData,
-                    onImportEntry = viewModel::importOpenEntry,
-                    onImportStarterPack = viewModel::importCuratedStarterPack,
-                    onRemoveImportedEntry = viewModel::removeImportedEntry,
-                    onPracticeImportedDeck = {
-                        if (viewModel.startImportedDeckSession()) {
+                composable(MainTab.Alphabet.route) {
+                    AlphabetScreen(
+                        showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
+                        hideTranslationsByDefault = progress.hideTranslationsByDefault,
+                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
+                    )
+                }
+
+                composable(MainTab.Arena.route) {
+                    ArenaScreen(
+                        onLaunchDailyChallenge = {
+                            viewModel.startDailyChallenge()
                             navController.navigate("session")
+                        },
+                        onLaunchArenaMode = { mode ->
+                            if (mode == ChallengeType.MEMORY_MATCH) {
+                                viewModel.startMemoryGame(null)
+                                navController.navigate("memory")
+                            } else {
+                                viewModel.startArenaMode(mode)
+                                navController.navigate("session")
+                            }
                         }
-                    },
-                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
-                )
-            }
+                    )
+                }
 
-            composable(MainTab.Progress.route) {
-                ProgressScreen(
-                    progress = progress,
-                    onToggleSlowAudio = viewModel::toggleSlowAudio,
-                    onToggleKeyboardHints = viewModel::toggleKeyboardHints,
-                    onResetProgress = viewModel::resetProgress
-                )
-            }
+                composable(MainTab.Settings.route) {
+                    SettingsScreen(
+                        progress = progress,
+                        onOpenProgress = { navController.navigate("progress") },
+                        onOpenReferences = { navController.navigate("references") },
+                        onSelectThemeMode = viewModel::setThemeMode,
+                        onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
+                        onToggleSlowAudio = viewModel::toggleSlowAudio,
+                        onToggleKeyboardHints = viewModel::toggleKeyboardHints,
+                        onResetProgress = viewModel::resetProgress
+                    )
+                }
 
-            composable(
-                route = "unit/{unitId}",
-                arguments = listOf(navArgument("unitId") { type = NavType.StringType })
-            ) { entry ->
-                val unitId = entry.arguments?.getString("unitId").orEmpty()
-                UnitDetailScreen(
-                    unitId = unitId,
-                    progress = progress,
-                    onBack = { navController.popBackStack() },
-                    onPlayUnit = { id ->
-                        viewModel.startUnitSession(id)
-                        navController.navigate("session")
-                    },
-                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
-                )
-            }
+                composable("references") {
+                    ReferencesScreen(
+                        openDataState = openDataState,
+                        importedEntries = progress.importedEntries,
+                        hideTranslationsByDefault = progress.hideTranslationsByDefault,
+                        onSelectProvider = viewModel::selectOpenDataProvider,
+                        onQueryChange = viewModel::updateOpenDataQuery,
+                        onSearch = viewModel::searchOpenData,
+                        onImportEntry = viewModel::importOpenEntry,
+                        onImportStarterPack = viewModel::importCuratedStarterPack,
+                        onRemoveImportedEntry = viewModel::removeImportedEntry,
+                        onPracticeImportedDeck = {
+                            if (viewModel.startImportedDeckSession()) {
+                                navController.navigate("session")
+                            }
+                        },
+                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
 
-            composable("session") {
-                ChallengeSessionScreen(
-                    session = activeSession,
-                    audioState = audioState,
-                    showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
-                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
-                    onStartListening = { cb -> viewModel.startSpeechRecognition(cb) },
-                    onStopListening = viewModel::stopSpeechRecognition,
-                    onSubmitAnswer = { q, ok -> viewModel.submitQuestionResult(q, ok) },
-                    onAdvance = viewModel::advanceSession,
-                    onClose = { navController.popBackStack() }
-                )
-            }
+                composable("progress") {
+                    ProgressScreen(
+                        progress = progress,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
 
-            composable("memory") {
-                MemoryGameScreen(
-                    deck = memoryDeck,
-                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
-                    onRestart = { viewModel.startMemoryGame(null) },
-                    onGameFinished = { moves -> viewModel.finishMemoryGame(moves) },
-                    onBack = { navController.popBackStack() }
-                )
+                composable(
+                    route = "unit/{unitId}",
+                    arguments = listOf(navArgument("unitId") { type = NavType.StringType })
+                ) { entry ->
+                    val unitId = entry.arguments?.getString("unitId").orEmpty()
+                    UnitDetailScreen(
+                        unitId = unitId,
+                        progress = progress,
+                        onBack = { navController.popBackStack() },
+                        onPlayUnit = { id ->
+                            viewModel.startUnitSession(id)
+                            navController.navigate("session")
+                        },
+                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
+                    )
+                }
+
+                composable("session") {
+                    ChallengeSessionScreen(
+                        session = activeSession,
+                        audioState = audioState,
+                        showKeyboardHints = progress.showPhoneticHintsOnKeyboard,
+                        hideTranslationsByDefault = progress.hideTranslationsByDefault,
+                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
+                        onStartListening = { cb -> viewModel.startSpeechRecognition(cb) },
+                        onStopListening = viewModel::stopSpeechRecognition,
+                        onSubmitAnswer = { q, ok -> viewModel.submitQuestionResult(q, ok) },
+                        onAdvance = viewModel::advanceSession,
+                        onClose = { navController.popBackStack() }
+                    )
+                }
+
+                composable("memory") {
+                    MemoryGameScreen(
+                        deck = memoryDeck,
+                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
+                        onRestart = { viewModel.startMemoryGame(null) },
+                        onGameFinished = { moves -> viewModel.finishMemoryGame(moves) },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }

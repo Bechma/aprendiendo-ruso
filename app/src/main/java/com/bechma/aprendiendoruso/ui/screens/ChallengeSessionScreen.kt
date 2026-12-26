@@ -64,6 +64,7 @@ import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
+import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.VerifiedSourceChip
 import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
@@ -76,6 +77,7 @@ fun ChallengeSessionScreen(
     session: ActiveSessionState?,
     audioState: AudioEngineState,
     showKeyboardHints: Boolean,
+    hideTranslationsByDefault: Boolean,
     onSpeakRussian: (String, Boolean) -> Unit,
     onStartListening: ((List<String>) -> Unit) -> Unit,
     onStopListening: () -> Unit,
@@ -493,9 +495,12 @@ fun ChallengeSessionScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                text = "«${question.meaningEs}»",
-                                style = MaterialTheme.typography.titleMedium
+                            RevealableTranslationRow(
+                                translation = "«${question.meaningEs}»",
+                                resetKey = "speak_tr_${question.id}",
+                                hideByDefault = hideTranslationsByDefault,
+                                placeholder = "Significado en español oculto",
+                                textStyle = MaterialTheme.typography.titleMedium
                             )
                             RussianAudioControls(
                                 onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },

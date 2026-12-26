@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +102,21 @@ class ProgressStore(private val context: Context) {
                 completedGameSessions = current.completedGameSessions + 1,
                 dailyChallengesCompletedEpochDays = newDailyDays
             )
+        }
+    }
+
+    suspend fun importOpenEntries(entries: List<ImportedOpenEntry>) {
+        if (entries.isEmpty()) return
+        updateProgress { current ->
+            val existingIds = current.importedEntries.map { it.id }.toSet()
+            val toAdd = entries.filter { it.id !in existingIds }
+            current.copy(importedEntries = toAdd + current.importedEntries)
+        }
+    }
+
+    suspend fun removeImportedEntry(entryId: String) {
+        updateProgress { current ->
+            current.copy(importedEntries = current.importedEntries.filterNot { it.id == entryId })
         }
     }
 

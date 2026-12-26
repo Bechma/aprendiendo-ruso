@@ -64,6 +64,7 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
     val audioState by viewModel.audioState.collectAsStateWithLifecycle()
     val activeSession by viewModel.activeSession.collectAsStateWithLifecycle()
     val memoryDeck by viewModel.memoryDeck.collectAsStateWithLifecycle()
+    val openDataState by viewModel.openDataState.collectAsStateWithLifecycle()
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = navBackStackEntry?.destination
@@ -112,7 +113,7 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
         NavHost(
             navController = navController,
             startDestination = MainTab.Ruta.route,
-            modifier = Modifier.padding(innerPadding)
+            modifier = if (isTopLevel) Modifier.padding(innerPadding) else Modifier
         ) {
             composable(MainTab.Ruta.route) {
                 RutaScreen(
@@ -155,7 +156,22 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
             }
 
             composable(MainTab.References.route) {
-                ReferencesScreen()
+                ReferencesScreen(
+                    openDataState = openDataState,
+                    importedEntries = progress.importedEntries,
+                    onSelectProvider = viewModel::selectOpenDataProvider,
+                    onQueryChange = viewModel::updateOpenDataQuery,
+                    onSearch = viewModel::searchOpenData,
+                    onImportEntry = viewModel::importOpenEntry,
+                    onImportStarterPack = viewModel::importCuratedStarterPack,
+                    onRemoveImportedEntry = viewModel::removeImportedEntry,
+                    onPracticeImportedDeck = {
+                        if (viewModel.startImportedDeckSession()) {
+                            navController.navigate("session")
+                        }
+                    },
+                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
+                )
             }
 
             composable(MainTab.Progress.route) {

@@ -11,8 +11,11 @@ import com.bechma.aprendiendoruso.data.model.VocabItem
  */
 object CurriculumRepository {
 
-    val units: List<LearningUnit> = (CurriculumUnitsPart1.units + CurriculumUnitsPart2.units)
-        .sortedBy { it.order }
+    val units: List<LearningUnit> = (
+        CurriculumUnitsPart1.units +
+            CurriculumUnitsPart2.units +
+            CurriculumUnitsPart3.units
+        ).sortedBy { it.order }
 
     val alphabet: List<CyrillicLetter> = CyrillicAlphabetData.letters
 

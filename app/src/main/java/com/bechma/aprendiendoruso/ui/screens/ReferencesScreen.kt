@@ -21,16 +21,32 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,11 +56,65 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
+import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.data.model.ReferenceCategory
+import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
+import com.bechma.aprendiendoruso.ui.theme.ForestSuccess
+import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ReferencesScreen(
+    openDataState: OpenDataUiState,
+    importedEntries: List<ImportedOpenEntry>,
+    onSelectProvider: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String?) -> Unit,
+    onImportEntry: (ImportedOpenEntry) -> Unit,
+    onImportStarterPack: () -> Unit,
+    onRemoveImportedEntry: (String) -> Unit,
+    onPracticeImportedDeck: () -> Unit,
+    onSpeakRussian: (String, Boolean) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+
+    Column(modifier = modifier.fillMaxSize()) {
+        PrimaryTabRow(selectedTabIndex = selectedTab) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { selectedTab = 0 },
+                text = { Text("Fuentes (${CurriculumRepository.references.size})") }
+            )
+            Tab(
+                selected = selectedTab == 1,
+                onClick = { selectedTab = 1 },
+                text = { Text("Open Data (${importedEntries.size})") }
+            )
+        }
+
+        if (selectedTab == 0) {
+            VerifiedReferencesTab()
+        } else {
+            OpenDataImportTab(
+                state = openDataState,
+                importedEntries = importedEntries,
+                onSelectProvider = onSelectProvider,
+                onQueryChange = onQueryChange,
+                onSearch = onSearch,
+                onImportEntry = onImportEntry,
+                onImportStarterPack = onImportStarterPack,
+                onRemoveImportedEntry = onRemoveImportedEntry,
+                onPracticeImportedDeck = onPracticeImportedDeck,
+                onSpeakRussian = onSpeakRussian
+            )
+        }
+    }
+}
 
 @Composable
-fun ReferencesScreen(modifier: Modifier = Modifier) {
+private fun VerifiedReferencesTab() {
     val context = LocalContext.current
     var selectedCategory by remember { mutableStateOf<ReferenceCategory?>(null) }
 
@@ -54,7 +124,7 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
     }
 
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -75,7 +145,7 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
                     )
                 }
                 Text(
-                    text = "Todos los datos de la app (alfabeto, acento tónico, IPA, conjugaciones, casos y ejemplos) están contrastados con estas ${CurriculumRepository.references.size} fuentes gratuitas y verificables.",
+                    text = "Todos los datos de la app (alfabeto, acento tónico, IPA, conjugaciones, los 6 casos y ejemplos) están contrastados con estas ${CurriculumRepository.references.size} fuentes gratuitas y verificables.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -115,6 +185,326 @@ fun ReferencesScreen(modifier: Modifier = Modifier) {
         }
 
         item { Spacer(Modifier.height(12.dp)) }
+    }
+}
+
+@Composable
+private fun OpenDataImportTab(
+    state: OpenDataUiState,
+    importedEntries: List<ImportedOpenEntry>,
+    onSelectProvider: (String) -> Unit,
+    onQueryChange: (String) -> Unit,
+    onSearch: (String?) -> Unit,
+    onImportEntry: (ImportedOpenEntry) -> Unit,
+    onImportStarterPack: () -> Unit,
+    onRemoveImportedEntry: (String) -> Unit,
+    onPracticeImportedDeck: () -> Unit,
+    onSpeakRussian: (String, Boolean) -> Unit
+) {
+    val context = LocalContext.current
+    val importedIds = remember(importedEntries) { importedEntries.map { it.id }.toSet() }
+    val quickQueries = listOf("спасибо", "привет", "дом", "говорить", "нравится", "поезд")
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = "Importador de Datos Abiertos",
+                    style = MaterialTheme.typography.headlineMedium
+                )
+                Text(
+                    text = "Consulta en tiempo real las APIs públicas de Tatoeba (frases ruso ↔ español, CC BY 2.0 FR) y OpenRussian (morfología, acentos y frecuencia, CC BY-SA) para ampliar tu mazo jugable.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+
+        // Selector de proveedor
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = state.selectedProvider == "Tatoeba",
+                    onClick = { onSelectProvider("Tatoeba") },
+                    label = { Text("Tatoeba (Frases RU↔ES)") }
+                )
+                FilterChip(
+                    selected = state.selectedProvider == "OpenRussian",
+                    onClick = { onSelectProvider("OpenRussian") },
+                    label = { Text("OpenRussian (Léxico)") }
+                )
+            }
+        }
+
+        // Buscador + botón buscar
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedTextField(
+                    value = state.query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Buscar palabra en ruso (ej. спасибо)") },
+                    singleLine = true
+                )
+                Button(
+                    onClick = { onSearch(null) },
+                    enabled = !state.isLoading && state.query.isNotBlank(),
+                    shape = RoundedCornerShape(12.dp),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 16.dp)
+                ) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(Icons.Filled.Search, contentDescription = "Buscar")
+                    }
+                }
+            }
+        }
+
+        // Chips de consulta rápida + paquete inicial
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(quickQueries) { term ->
+                        OutlinedButton(
+                            onClick = { onSearch(term) },
+                            shape = RoundedCornerShape(999.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
+                        ) {
+                            Text(term, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+                FilledTonalButton(
+                    onClick = onImportStarterPack,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Filled.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Importar paquete inicial verificado (offline)")
+                }
+            }
+        }
+
+        state.statusMessage?.let { msg ->
+            item {
+                Text(
+                    text = msg,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+        }
+
+        // Resultados de búsqueda en vivo
+        if (state.results.isNotEmpty()) {
+            item {
+                Text(
+                    text = "Resultados de ${state.selectedProvider}",
+                    style = MaterialTheme.typography.titleMedium
+                )
+            }
+            items(state.results, key = { it.id }) { entry ->
+                val alreadySaved = entry.id in importedIds
+                OpenEntryCard(
+                    entry = entry,
+                    isSaved = alreadySaved,
+                    onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
+                    onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
+                    onImport = { onImportEntry(entry) },
+                    onRemove = null,
+                    onOpenSource = {
+                        try {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.sourceUrl)))
+                        } catch (_: Exception) {
+                            // Sin navegador disponible
+                        }
+                    }
+                )
+            }
+        }
+
+        // Mi Mazo Abierto guardado localmente
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                )
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Mi Mazo Abierto (${importedEntries.size})",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                        Text(
+                            text = if (importedEntries.isEmpty()) {
+                                "Importa palabras o frases arriba para practicarlas en juegos."
+                            } else {
+                                "Guardado localmente con atribución y listo para entrenar lectura, escritura y voz."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                    if (importedEntries.isNotEmpty()) {
+                        Spacer(Modifier.width(10.dp))
+                        Button(
+                            onClick = onPracticeImportedDeck,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Jugar")
+                        }
+                    }
+                }
+            }
+        }
+
+        items(importedEntries, key = { "saved_${it.id}" }) { entry ->
+            OpenEntryCard(
+                entry = entry,
+                isSaved = true,
+                onSpeakNormal = { onSpeakRussian(entry.russianPlain, false) },
+                onSpeakSlow = { onSpeakRussian(entry.russianPlain, true) },
+                onImport = null,
+                onRemove = { onRemoveImportedEntry(entry.id) },
+                onOpenSource = {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(entry.sourceUrl)))
+                    } catch (_: Exception) {
+                        // Sin navegador disponible
+                    }
+                }
+            )
+        }
+
+        item { Spacer(Modifier.height(14.dp)) }
+    }
+}
+
+@Composable
+private fun OpenEntryCard(
+    entry: ImportedOpenEntry,
+    isSaved: Boolean,
+    onSpeakNormal: () -> Unit,
+    onSpeakSlow: () -> Unit,
+    onImport: (() -> Unit)?,
+    onRemove: (() -> Unit)?,
+    onOpenSource: () -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(8.dp),
+                    color = MaterialTheme.colorScheme.tertiaryContainer
+                ) {
+                    Text(
+                        text = "${entry.provider} · ${entry.license}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
+                IconButton(onClick = onOpenSource, modifier = Modifier.size(30.dp)) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                        contentDescription = "Ver fuente original",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = entry.russianStressed,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = entry.translation,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium
+            )
+            Text(
+                text = entry.metadataLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RussianAudioControls(
+                    onPlayNormal = onSpeakNormal,
+                    onPlaySlow = onSpeakSlow,
+                    compact = true
+                )
+                if (onImport != null) {
+                    FilledTonalButton(
+                        onClick = onImport,
+                        enabled = !isSaved,
+                        shape = RoundedCornerShape(10.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            imageVector = if (isSaved) Icons.Filled.Check else Icons.Filled.Add,
+                            contentDescription = null,
+                            tint = if (isSaved) ForestSuccess else MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (isSaved) "Guardado" else "Importar", style = MaterialTheme.typography.labelMedium)
+                    }
+                } else if (onRemove != null) {
+                    IconButton(onClick = onRemove) {
+                        Icon(
+                            imageVector = Icons.Filled.DeleteOutline,
+                            contentDescription = "Quitar del mazo",
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -198,14 +588,11 @@ private fun ReferenceCard(
                 }
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = reference.url,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(Modifier.width(4.dp))
-            }
+            Text(
+                text = reference.url,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary
+            )
         }
     }
 }

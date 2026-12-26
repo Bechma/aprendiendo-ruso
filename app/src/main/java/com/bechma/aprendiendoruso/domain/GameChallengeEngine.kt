@@ -1,7 +1,9 @@
 package com.bechma.aprendiendoruso.domain
 
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
+import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
 import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LearningUnit
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
@@ -243,6 +245,109 @@ object GameChallengeEngine {
                 1 -> createListeningQuestion(item, allPool, random)
                 2 -> createWritingQuestion(item)
                 else -> createSpeakingQuestion(item)
+            }
+        }
+    }
+
+    /**
+     * Genera una sesión jugable a partir de entradas abiertas importadas de Tatoeba y OpenRussian.
+     */
+    fun buildImportedDeckSession(
+        entries: List<ImportedOpenEntry>,
+        random: Random = Random.Default
+    ): List<ChallengeQuestion> {
+        if (entries.isEmpty()) return emptyList()
+        val selected = entries.shuffled(random).take(6)
+        val fallbackSpanish = CurriculumRepository.allVocabItems.map { it.spanish }
+        val allTranslations = (entries.map { it.translation } + fallbackSpanish).distinct()
+
+        return selected.mapIndexed { idx, entry ->
+            val srcId = if (entry.provider == "Tatoeba") {
+                ReferenceRegistry.TATOEBA
+            } else {
+                ReferenceRegistry.OPEN_RUSSIAN
+            }
+            when (idx % 3) {
+                0 -> {
+                    val distractors = allTranslations
+                        .filter { it != entry.translation }
+                        .shuffled(random)
+                        .take(3)
+                    ChallengeQuestion.MultipleChoice(
+                        id = "imp_tr_${entry.id}",
+                        type = ChallengeType.TRANSLATION_CHOICE,
+                        trackedItemId = entry.id,
+                        promptEs = "Entrada abierta (${entry.provider}): ¿qué significa?",
+                        highlightRu = entry.russianStressed,
+                        highlightIpa = entry.metadataLabel,
+                        hideWrittenRussianUntilAnswered = false,
+                        options = (listOf(entry.translation) + distractors).shuffled(random),
+                        correctOption = entry.translation,
+                        audioTextRu = entry.russianPlain,
+                        explanationEs = "${entry.russianStressed} = «${entry.translation}» (${entry.license}).",
+                        sourceIds = listOf(srcId)
+                    )
+                }
+                1 -> {
+                    if (entry.russianPlain.length <= 16 && !entry.russianPlain.contains(' ')) {
+                        ChallengeQuestion.CyrillicWriting(
+                            id = "imp_wr_${entry.id}",
+                            trackedItemId = entry.id,
+                            promptEs = "Escribe en cirílico (${entry.provider}): «${entry.translation}»",
+                            hintIpa = entry.metadataLabel,
+                            hintTransliteration = entry.russianPlain.take(2) + "…",
+                            expectedRuStressed = entry.russianStressed,
+                            expectedRuPlain = entry.russianPlain,
+                            acceptedAnswers = listOf(entry.russianPlain, entry.russianStressed),
+                            audioTextRu = entry.russianPlain,
+                            explanationEs = "${entry.russianStressed} — ${entry.translation} (${entry.license}).",
+                            sourceIds = listOf(srcId)
+                        )
+                    } else {
+                        val tokens = tokenizeSentence(entry.russianPlain)
+                        if (tokens.size in 2..6) {
+                            val scrambled = tokens.shuffled(random).let { if (it == tokens) it.reversed() else it }
+                            ChallengeQuestion.SentenceBuilder(
+                                id = "imp_sb_${entry.id}",
+                                trackedItemId = entry.id,
+                                promptSpanishSentence = entry.translation,
+                                expectedTokens = tokens,
+                                scrambledTokens = scrambled,
+                                fullRussianStressed = entry.russianStressed,
+                                audioTextRu = entry.russianPlain,
+                                explanationEs = "${entry.russianStressed} (${entry.provider} · ${entry.license}).",
+                                sourceIds = listOf(srcId)
+                            )
+                        } else {
+                            ChallengeQuestion.SpeakingPractice(
+                                id = "imp_sp_${entry.id}",
+                                trackedItemId = entry.id,
+                                phraseRuStressed = entry.russianStressed,
+                                phraseRuPlain = entry.russianPlain,
+                                ipa = entry.metadataLabel,
+                                transliterationEs = entry.provider,
+                                meaningEs = entry.translation,
+                                pronunciationTipEs = "Escucha el modelo de audio y repite respetando las sílabas tónicas.",
+                                audioTextRu = entry.russianPlain,
+                                explanationEs = "Fuente abierta: ${entry.provider} (${entry.license}).",
+                                sourceIds = listOf(srcId)
+                            )
+                        }
+                    }
+                }
+                else -> ChallengeQuestion.SpeakingPractice(
+                    id = "imp_sp_${entry.id}",
+                    trackedItemId = entry.id,
+                    phraseRuStressed = entry.russianStressed,
+                    phraseRuPlain = entry.russianPlain,
+                    ipa = entry.metadataLabel,
+                    transliterationEs = entry.provider,
+                    meaningEs = entry.translation,
+                    pronunciationTipEs = "Escucha el audio y repite en voz alta (${entry.provider}).",
+                    audioTextRu = entry.russianPlain,
+                    explanationEs = "${entry.russianStressed} = «${entry.translation}» (${entry.license}).",
+                    sourceIds = listOf(srcId)
+                )
             }
         }
     }

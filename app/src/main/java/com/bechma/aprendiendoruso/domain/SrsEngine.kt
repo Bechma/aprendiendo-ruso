@@ -162,6 +162,34 @@ object SrsEngine {
                 description = "Alcanza una racha de 3 días seguidos estudiando.",
                 unlocked = progress.streakDays >= 3,
                 progressLabel = "${progress.streakDays.coerceAtMost(3)}/3 días"
+            ),
+            Achievement(
+                id = "ach_six_cases",
+                title = "Maestro de los 6 Casos (A2)",
+                description = "Completa las unidades de Prepositivo, Acusativo, Genitivo, Dativo e Instrumental.",
+                unlocked = listOf(
+                    "u7_prepositional_case",
+                    "u8_accusative_case",
+                    "u9_genitive_numbers",
+                    "u11_dative_case",
+                    "u12_instrumental_case"
+                ).all { it in progress.completedUnitIds },
+                progressLabel = "${
+                    listOf(
+                        "u7_prepositional_case",
+                        "u8_accusative_case",
+                        "u9_genitive_numbers",
+                        "u11_dative_case",
+                        "u12_instrumental_case"
+                    ).count { it in progress.completedUnitIds }
+                }/5 casos"
+            ),
+            Achievement(
+                id = "ach_open_corpus",
+                title = "Investigador de Corpus Abierto",
+                description = "Importa al menos 3 entradas de Tatoeba u OpenRussian a tu mazo personal.",
+                unlocked = progress.importedEntries.size >= 3,
+                progressLabel = "${progress.importedEntries.size.coerceAtMost(3)}/3 entradas"
             )
         )
     }

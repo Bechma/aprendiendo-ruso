@@ -200,7 +200,7 @@ fun RutaScreen(
                     style = MaterialTheme.typography.titleLarge
                 )
                 Text(
-                    text = "Basada en el estándar oficial TORFL / ТРКИ (A0 → A1+), adaptada para hispanohablantes.",
+                    text = "Basada en el estándar oficial TORFL / ТРКИ (A0 → A2 · los 6 casos rusos), adaptada para hispanohablantes.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

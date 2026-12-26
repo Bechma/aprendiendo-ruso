@@ -6,11 +6,16 @@ Aplicación Android nativa (Kotlin + Jetpack Compose + Material 3) diseñada esp
 
 ## Características Principales
 
-### 1. Ruta Progresiva desde Cero (10 Unidades · Estándar TORFL / ТРКИ A0 → A1+)
+### 1. Ruta Progresiva desde Cero (13 Unidades · Estándar TORFL / ТРКИ A0 → A2)
 - **Unidades 1–3 (A0 · Alfabeto y Fonética):** Las 33 letras del alfabeto cirílico divididas pedagógicamente en *letras amigas*, *falsos amigos* (`В, Н, Р, С, У, Х`), nuevas consonantes, vocales iotizadas y signos (`Ъ`, `Ь`). Incluye reglas críticas para hispanohablantes como el **ákaniye** (reducción de la `о` átona) y el **ensordecimiento final**.
 - **Unidades 4–6 (A1 · Comunicación y Presente):** Saludos formales/informales (`вы` / `ты`), presentaciones (`Меня́ зову́т...`), los 3 géneros gramaticales, posesivos (`мой/моя́/моё/мои́`), regla ortográfica de las 7 letras y conjugaciones verbales I y II en presente.
-- **Unidades 7–9 (A1 · Los Casos Esenciales):** Caso **Prepositivo** (`Где?`, `в / на`), Caso **Acusativo** (objeto directo y dirección `Куда́?`), Caso **Genitivo** (`У меня́ есть / нет...` y concordancia con números).
+- **Unidades 7–9 (A1 · Primeros Casos):** Caso **Prepositivo** (`Где?`, `в / на`), Caso **Acusativo** (objeto directo y dirección `Куда́?`), Caso **Genitivo** (`У меня́ есть / нет...` y concordancia con números).
 - **Unidad 10 (A1+ · Tiempos y Aspecto Verbal):** Pasado por género (`-л / -ла / -ло / -ли`), futuro compuesto (`бу́ду` + infinitivo) e introducción al aspecto imperfectivo/perfectivo (`чита́ть / прочита́ть`, `де́лать / сде́лать`).
+- **Unidades 11–13 (A2 · Todos los 6 Casos y Movimiento):** Caso **Dativo** (`Мне нра́вится`, edad y destinatario `Кому́?`), Caso **Instrumental** (`с молоко́м`, profesiones e instrumentos `Кем? Чем?`), **Verbos de Movimiento** (`идти́/ходи́ть`, `е́хать/е́здить`) y **Tabla Maestra de los 6 Casos Rusos**.
+
+### 2. Importación Directa de Datos Abiertos (Tatoeba & OpenRussian)
+- Desde **Fuentes → Open Data**, la aplicación consulta en vivo las APIs públicas de **[Tatoeba](https://tatoeba.org/es/)** (oraciones reales ruso ↔ español con licencia `CC BY 2.0 FR`) y **[OpenRussian](https://openrussian.org/)** (lemas con acento tónico, frecuencia y nivel CEFR bajo `CC BY-SA`), además de incluir un paquete inicial verificable offline.
+- Todo lo importado se guarda en **Mi Mazo Abierto** (DataStore), conserva su enlace y licencia original, se puede escuchar con TTS y se convierte al instante en una sesión interactiva de juegos (traducción, escritura cirílica, construcción de frases y pronunciación oral).
 
 ### 2. Juegos y Retos para Hablar, Escuchar, Leer y Escribir
 - **Taller de Escritura Cirílica:** Incluye un **teclado cirílico ruso integrado (ЙЦУКЕН)** con pistas fonéticas opcionales en español para aprender a escribir sin depender del teclado del sistema.

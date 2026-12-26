@@ -2,8 +2,10 @@ package com.bechma.aprendiendoruso
 
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
+import com.bechma.aprendiendoruso.data.model.CefrLevel
 import com.bechma.aprendiendoruso.data.model.ChallengeType
 import com.bechma.aprendiendoruso.data.model.UserProgress
+import com.bechma.aprendiendoruso.data.opendata.OpenDataClient
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.domain.GameChallengeEngine
 import com.bechma.aprendiendoruso.domain.SrsEngine
@@ -42,7 +44,8 @@ class CurriculumAndDomainTest {
             assertTrue(ref.title.isNotBlank())
         }
 
-        assertEquals(10, CurriculumRepository.units.size)
+        assertEquals(13, CurriculumRepository.units.size)
+        assertEquals(3, CurriculumRepository.units.count { it.level == CefrLevel.A2 })
         CurriculumRepository.units.forEach { unit ->
             assertTrue("Unidad sin fuentes: ${unit.id}", unit.sourceIds.isNotEmpty())
             unit.sourceIds.forEach { assertNotNull(ReferenceRegistry.getById(it)) }
@@ -137,5 +140,61 @@ class CurriculumAndDomainTest {
         val deck = GameChallengeEngine.buildMemoryDeck(progress, random = random)
         assertEquals(12, deck.size)
         assertEquals(6, deck.map { it.pairId }.toSet().size)
+    }
+
+    @Test
+    fun openDataClientParsesTatoebaAndOpenRussianAndBuildsPlayableDeck() {
+        assertEquals("до\u0301ма", OpenDataClient.convertOpenRussianStress("до'ма"))
+
+        val sampleTatoeba = """
+            {
+              "results": [
+                {
+                  "id": 1418818,
+                  "text": "Спасибо.",
+                  "lang": "rus",
+                  "license": "CC BY 2.0 FR",
+                  "translations": [
+                    [{"id": 999, "text": "Gracias.", "lang": "spa"}]
+                  ]
+                }
+              ]
+            }
+        """.trimIndent()
+        val tatoebaEntries = OpenDataClient.parseTatoebaResponse(sampleTatoeba)
+        assertEquals(1, tatoebaEntries.size)
+        assertEquals("Спасибо.", tatoebaEntries.first().russianPlain)
+        assertEquals("Gracias.", tatoebaEntries.first().translation)
+        assertEquals("https://tatoeba.org/es/sentences/show/1418818", tatoebaEntries.first().sourceUrl)
+
+        val sampleOpenRussian = """
+            {
+              "result": {
+                "words": [
+                  {
+                    "word": {
+                      "id": 53,
+                      "ru": "говори'ть",
+                      "type": "verb",
+                      "rank": 38,
+                      "level": "A1",
+                      "tls": [["to speak", "to talk"]]
+                    }
+                  }
+                ]
+              }
+            }
+        """.trimIndent()
+        val openRussianEntries = OpenDataClient.parseOpenRussianResponse(sampleOpenRussian)
+        assertEquals(1, openRussianEntries.size)
+        assertEquals("говори\u0301ть", openRussianEntries.first().russianStressed)
+        assertEquals("говорить", openRussianEntries.first().russianPlain)
+        assertTrue(openRussianEntries.first().metadataLabel.contains("A1"))
+
+        val session = GameChallengeEngine.buildImportedDeckSession(
+            OpenDataClient.curatedStarterPack,
+            Random(7)
+        )
+        assertEquals(6, session.size)
     }
 }

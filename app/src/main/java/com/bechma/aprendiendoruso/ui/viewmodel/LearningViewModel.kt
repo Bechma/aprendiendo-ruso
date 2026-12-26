@@ -7,7 +7,9 @@ import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.UserProgress
+import com.bechma.aprendiendoruso.data.opendata.OpenDataClient
 import com.bechma.aprendiendoruso.data.progress.ProgressStore
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.GameChallengeEngine
@@ -18,6 +20,17 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/**
+ * Estado de búsqueda en vivo sobre APIs abiertas (Tatoeba / OpenRussian).
+ */
+data class OpenDataUiState(
+    val selectedProvider: String = "Tatoeba",
+    val query: String = "",
+    val isLoading: Boolean = false,
+    val results: List<ImportedOpenEntry> = emptyList(),
+    val statusMessage: String? = null
+)
 
 /**
  * Sesión activa de juegos o retos.
@@ -56,6 +69,9 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
 
     private val _memoryDeck = MutableStateFlow<List<MemoryCard>>(emptyList())
     val memoryDeck: StateFlow<List<MemoryCard>> = _memoryDeck.asStateFlow()
+
+    private val _openDataState = MutableStateFlow(OpenDataUiState())
+    val openDataState: StateFlow<OpenDataUiState> = _openDataState.asStateFlow()
 
     fun speakRussian(text: String, forceSlow: Boolean? = null) {
         val slow = forceSlow ?: progress.value.slowAudioDefault
@@ -107,6 +123,91 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
             isDailyChallenge = false,
             questions = questions
         )
+    }
+
+    fun selectOpenDataProvider(provider: String) {
+        _openDataState.value = _openDataState.value.copy(
+            selectedProvider = provider,
+            results = emptyList(),
+            statusMessage = null
+        )
+    }
+
+    fun updateOpenDataQuery(query: String) {
+        _openDataState.value = _openDataState.value.copy(query = query)
+    }
+
+    fun searchOpenData(customQuery: String? = null) {
+        val current = _openDataState.value
+        val term = (customQuery ?: current.query).trim()
+        if (term.isBlank()) return
+
+        _openDataState.value = current.copy(
+            query = term,
+            isLoading = true,
+            statusMessage = null
+        )
+        viewModelScope.launch {
+            val result = if (current.selectedProvider == "Tatoeba") {
+                OpenDataClient.searchTatoeba(term, limit = 10)
+            } else {
+                OpenDataClient.searchOpenRussian(term, limit = 10)
+            }
+            result.fold(
+                onSuccess = { list ->
+                    _openDataState.value = _openDataState.value.copy(
+                        isLoading = false,
+                        results = list,
+                        statusMessage = if (list.isEmpty()) {
+                            "No se encontraron resultados para «$term». Prueba con una palabra rusa como «привет», «дом» o «спасибо»."
+                        } else {
+                            "${list.size} resultados verificados de ${current.selectedProvider}."
+                        }
+                    )
+                },
+                onFailure = { err ->
+                    _openDataState.value = _openDataState.value.copy(
+                        isLoading = false,
+                        statusMessage = "Sin conexión o error al consultar ${current.selectedProvider}: ${err.message ?: "revisa internet"}. Puedes importar el paquete inicial offline."
+                    )
+                }
+            )
+        }
+    }
+
+    fun importOpenEntry(entry: ImportedOpenEntry) {
+        viewModelScope.launch {
+            progressStore.importOpenEntries(listOf(entry))
+        }
+    }
+
+    fun importCuratedStarterPack() {
+        viewModelScope.launch {
+            progressStore.importOpenEntries(OpenDataClient.curatedStarterPack)
+            _openDataState.value = _openDataState.value.copy(
+                statusMessage = "Paquete inicial importado (6 entradas verificadas de Tatoeba y OpenRussian)."
+            )
+        }
+    }
+
+    fun removeImportedEntry(entryId: String) {
+        viewModelScope.launch {
+            progressStore.removeImportedEntry(entryId)
+        }
+    }
+
+    fun startImportedDeckSession(): Boolean {
+        val entries = progress.value.importedEntries
+        if (entries.isEmpty()) return false
+        val questions = GameChallengeEngine.buildImportedDeckSession(entries)
+        if (questions.isEmpty()) return false
+        _activeSession.value = ActiveSessionState(
+            title = "Mazo Abierto (Tatoeba / OpenRussian)",
+            unitId = null,
+            isDailyChallenge = false,
+            questions = questions
+        )
+        return true
     }
 
     fun startMemoryGame(unitId: String?) {

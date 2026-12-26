@@ -71,7 +71,8 @@ data class CyrillicLetter(
 enum class CefrLevel(val code: String, val labelEs: String) {
     A0("A0", "Pre-A1 · Alfabeto y Fonética"),
     A1("A1", "A1 · Elemental (ТЭУ)"),
-    A1_PLUS("A1+", "A1+ · Transición a Básico (ТБУ)")
+    A1_PLUS("A1+", "A1+ · Transición a Básico"),
+    A2("A2", "A2 · Básico (ТБУ)")
 }
 
 enum class PartOfSpeech(val labelEs: String) {
@@ -185,6 +186,21 @@ data class SrsItemState(
 )
 
 /**
+ * Entrada importada directamente desde fuentes abiertas (Tatoeba CC BY 2.0 FR u OpenRussian CC BY-SA).
+ */
+@Serializable
+data class ImportedOpenEntry(
+    val id: String,
+    val provider: String, // "Tatoeba" | "OpenRussian"
+    val russianStressed: String,
+    val russianPlain: String,
+    val translation: String,
+    val metadataLabel: String,
+    val license: String,
+    val sourceUrl: String
+)
+
+/**
  * Progreso persistente completo del estudiante.
  */
 @Serializable
@@ -198,6 +214,7 @@ data class UserProgress(
     val writingChallengesCompleted: Int = 0,
     val dailyChallengesCompletedEpochDays: Set<Long> = emptySet(),
     val srsItems: Map<String, SrsItemState> = emptyMap(),
+    val importedEntries: List<ImportedOpenEntry> = emptyList(),
     val slowAudioDefault: Boolean = false,
     val showPhoneticHintsOnKeyboard: Boolean = true
 )

@@ -40,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
@@ -341,7 +342,7 @@ private fun VocabStudyCard(
                 hideTranslationByDefault = hideTranslationsByDefault,
                 onPlayNormal = onSpeakNormal,
                 onPlaySlow = onSpeakSlow,
-                russianTextStyle = MaterialTheme.typography.titleLarge,
+                russianTextStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 russianColor = MaterialTheme.colorScheme.primary,
                 translationTextStyle = MaterialTheme.typography.titleMedium,
                 trailingContent = {
@@ -367,8 +368,8 @@ private fun VocabStudyCard(
                 hideTranslationByDefault = hideTranslationsByDefault,
                 onPlayNormal = onSpeakExample,
                 onPlaySlow = onSpeakExampleSlow,
-                russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                russianColor = MaterialTheme.colorScheme.secondary
+                russianTextStyle = MaterialTheme.typography.bodyLarge.copy(fontStyle = FontStyle.Italic),
+                russianColor = MaterialTheme.colorScheme.onSurface
             )
 
             Text(

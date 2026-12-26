@@ -516,7 +516,6 @@ fun ChallengeSessionScreen(
                                 translation = "«${question.meaningEs}»",
                                 resetKey = "speak_tr_${question.id}",
                                 hideByDefault = hideTranslationsByDefault,
-                                placeholder = "Significado en español oculto",
                                 textStyle = MaterialTheme.typography.titleMedium
                             )
                             RussianAudioControls(

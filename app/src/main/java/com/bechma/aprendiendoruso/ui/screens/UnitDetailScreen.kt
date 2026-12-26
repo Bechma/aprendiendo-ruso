@@ -17,7 +17,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.CheckCircleOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Button
@@ -47,8 +46,8 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.GrammarConcept
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
+import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
-import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -341,17 +340,27 @@ private fun VocabStudyCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = item.russianStressed,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = item.russianStressed,
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        InlineAudioIcons(
+                            onPlayNormal = onSpeakNormal,
+                            onPlaySlow = onSpeakSlow
+                        )
+                    }
                     Text(
                         text = "${item.ipa} · ${item.transliterationEs}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(8.dp),
                     color = if (srsBox >= 3) semantic.successContainer
@@ -370,14 +379,7 @@ private fun VocabStudyCard(
                 translation = item.spanish,
                 resetKey = "vocab_word_${item.id}",
                 hideByDefault = hideTranslationsByDefault,
-                placeholder = "Traducción oculta",
                 textStyle = MaterialTheme.typography.titleMedium
-            )
-
-            RussianAudioControls(
-                onPlayNormal = onSpeakNormal,
-                onPlaySlow = onSpeakSlow,
-                compact = true
             )
 
             Surface(
@@ -389,35 +391,29 @@ private fun VocabStudyCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Escuchar frase",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(18.dp)
+                        InlineAudioIcons(
+                            onPlayNormal = onSpeakExample,
+                            onPlaySlow = onSpeakExampleSlow
                         )
                         Text(
                             text = item.exampleRuStressed,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     RevealableTranslationRow(
                         translation = item.exampleEs,
                         resetKey = "vocab_sent_${item.id}",
-                        hideByDefault = hideTranslationsByDefault,
-                        placeholder = "Traducción oculta"
-                    )
-                    RussianAudioControls(
-                        onPlayNormal = onSpeakExample,
-                        onPlaySlow = onSpeakExampleSlow,
-                        compact = true
+                        hideByDefault = hideTranslationsByDefault
                     )
                 }
             }

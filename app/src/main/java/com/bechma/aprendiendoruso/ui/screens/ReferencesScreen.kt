@@ -22,7 +22,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDownload
@@ -63,8 +62,8 @@ import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.data.model.ReferenceCategory
+import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
-import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
 
@@ -355,6 +354,9 @@ private fun OpenDataImportTab(
                     onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
                         { onSpeakRussian(ex, false) }
                     },
+                    onSpeakSentenceSlow = entry.exampleSentenceRu?.let { ex ->
+                        { onSpeakRussian(ex, true) }
+                    },
                     onImport = { onImportEntry(entry) },
                     onRemove = null,
                     onOpenSource = {
@@ -425,6 +427,9 @@ private fun OpenDataImportTab(
                 onSpeakSentence = entry.exampleSentenceRu?.let { ex ->
                     { onSpeakRussian(ex, false) }
                 },
+                onSpeakSentenceSlow = entry.exampleSentenceRu?.let { ex ->
+                    { onSpeakRussian(ex, true) }
+                },
                 onImport = null,
                 onRemove = { onRemoveImportedEntry(entry.id) },
                 onOpenSource = {
@@ -449,6 +454,7 @@ private fun OpenEntryCard(
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
     onSpeakSentence: (() -> Unit)?,
+    onSpeakSentenceSlow: (() -> Unit)?,
     onImport: (() -> Unit)?,
     onRemove: (() -> Unit)?,
     onOpenSource: () -> Unit
@@ -490,16 +496,26 @@ private fun OpenEntryCard(
                 }
             }
 
-            Text(
-                text = entry.russianStressed,
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InlineAudioIcons(
+                    onPlayNormal = onSpeakNormal,
+                    onPlaySlow = onSpeakSlow
+                )
+                Text(
+                    text = entry.russianStressed,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.weight(1f)
+                )
+            }
             RevealableTranslationRow(
                 translation = entry.translation,
                 resetKey = "open_tr_${entry.id}",
                 hideByDefault = hideTranslationsByDefault,
-                placeholder = "Traducción oculta",
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)
             )
             Text(
@@ -518,31 +534,30 @@ private fun OpenEntryCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                                contentDescription = "Escuchar frase",
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
+                            InlineAudioIcons(
+                                onPlayNormal = { onSpeakSentence?.invoke() },
+                                onPlaySlow = { onSpeakSentenceSlow?.invoke() }
                             )
                             Text(
                                 text = exRu,
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
                         }
                         entry.exampleSentenceTranslation?.let { tr ->
                             RevealableTranslationRow(
                                 translation = tr,
                                 resetKey = "open_sent_${entry.id}",
-                                hideByDefault = hideTranslationsByDefault,
-                                placeholder = "Traducción oculta"
+                                hideByDefault = hideTranslationsByDefault
                             )
                         }
                     }
@@ -551,14 +566,9 @@ private fun OpenEntryCard(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RussianAudioControls(
-                    onPlayNormal = onSpeakNormal,
-                    onPlaySlow = onSpeakSlow,
-                    compact = true
-                )
                 if (onImport != null) {
                     FilledTonalButton(
                         onClick = onImport,

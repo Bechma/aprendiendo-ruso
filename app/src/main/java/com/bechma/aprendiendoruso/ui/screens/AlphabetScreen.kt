@@ -16,13 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
+import com.bechma.aprendiendoruso.ui.components.InlineAudioIcons
 import com.bechma.aprendiendoruso.ui.components.IntegratedCyrillicKeyboard
 import com.bechma.aprendiendoruso.ui.components.RevealableTranslationRow
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
@@ -86,7 +84,8 @@ fun AlphabetScreen(
                 hideTranslationsByDefault = hideTranslationsByDefault,
                 onSpeakNormal = { onSpeakRussian(selectedLetter.exampleWordPlain, false) },
                 onSpeakSlow = { onSpeakRussian(selectedLetter.exampleWordPlain, true) },
-                onSpeakSentence = { onSpeakRussian(selectedLetter.exampleSentenceRuPlain, false) }
+                onSpeakSentence = { onSpeakRussian(selectedLetter.exampleSentenceRuPlain, false) },
+                onSpeakSentenceSlow = { onSpeakRussian(selectedLetter.exampleSentenceRuPlain, true) }
             )
         }
 
@@ -221,7 +220,8 @@ private fun SelectedLetterSpotlightCard(
     hideTranslationsByDefault: Boolean,
     onSpeakNormal: () -> Unit,
     onSpeakSlow: () -> Unit,
-    onSpeakSentence: () -> Unit
+    onSpeakSentence: () -> Unit,
+    onSpeakSentenceSlow: () -> Unit
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
@@ -299,29 +299,32 @@ private fun SelectedLetterSpotlightCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = letter.exampleWordStressed,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = letter.exampleWordStressed,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        InlineAudioIcons(
+                            onPlayNormal = onSpeakNormal,
+                            onPlaySlow = onSpeakSlow
+                        )
+                    }
                     Text(
                         text = letter.exampleIpa,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
-                RussianAudioControls(
-                    onPlayNormal = onSpeakNormal,
-                    onPlaySlow = onSpeakSlow,
-                    compact = true
-                )
             }
 
             RevealableTranslationRow(
                 translation = "«${letter.exampleSpanish}»",
                 resetKey = "letter_word_${letter.order}",
-                hideByDefault = hideTranslationsByDefault,
-                placeholder = "Traducción oculta"
+                hideByDefault = hideTranslationsByDefault
             )
 
             Surface(
@@ -333,30 +336,29 @@ private fun SelectedLetterSpotlightCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                            contentDescription = "Escuchar frase",
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.height(18.dp)
+                        InlineAudioIcons(
+                            onPlayNormal = onSpeakSentence,
+                            onPlaySlow = onSpeakSentenceSlow
                         )
                         Text(
                             text = letter.exampleSentenceRuStressed,
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.weight(1f)
                         )
                     }
                     RevealableTranslationRow(
                         translation = letter.exampleSentenceEs,
                         resetKey = "letter_sent_${letter.order}",
-                        hideByDefault = hideTranslationsByDefault,
-                        placeholder = "Traducción oculta"
+                        hideByDefault = hideTranslationsByDefault
                     )
                 }
             }

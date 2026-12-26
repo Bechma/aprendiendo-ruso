@@ -53,14 +53,13 @@ import com.bechma.aprendiendoruso.data.model.LinguisticReference
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 
 /**
- * Fila de traducción oculta por defecto con botón de mostrar/ocultar a la derecha.
+ * Botón a la derecha para revelar/ocultar la traducción sin mostrar texto de relleno cuando está oculta.
  */
 @Composable
 fun RevealableTranslationRow(
     translation: String,
     resetKey: Any,
     hideByDefault: Boolean = true,
-    placeholder: String = "Traducción oculta",
     textStyle: androidx.compose.ui.text.TextStyle = MaterialTheme.typography.bodyMedium,
     modifier: Modifier = Modifier
 ) {
@@ -71,14 +70,17 @@ fun RevealableTranslationRow(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = if (revealed) translation else placeholder,
-            style = textStyle,
-            color = if (revealed) MaterialTheme.colorScheme.onSurface
-            else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(Modifier.width(8.dp))
+        if (revealed) {
+            Text(
+                text = translation,
+                style = textStyle,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(Modifier.width(8.dp))
+        } else {
+            Spacer(Modifier.weight(1f))
+        }
         Surface(
             onClick = { revealed = !revealed },
             shape = RoundedCornerShape(10.dp),
@@ -87,9 +89,9 @@ fun RevealableTranslationRow(
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.55f))
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Icon(
                     imageVector = if (revealed) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
@@ -99,12 +101,58 @@ fun RevealableTranslationRow(
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = if (revealed) "Ocultar" else "Ver",
+                    text = if (revealed) "Ocultar" else "Traducción",
                     style = MaterialTheme.typography.labelMedium,
                     color = if (revealed) MaterialTheme.colorScheme.onPrimaryContainer
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        }
+    }
+}
+
+/**
+ * Iconos compactos en línea para escuchar a velocidad normal (1x) y lenta (0.65x).
+ */
+@Composable
+fun InlineAudioIcons(
+    onPlayNormal: () -> Unit,
+    onPlaySlow: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            onClick = onPlayNormal,
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer
+        ) {
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.VolumeUp,
+                contentDescription = "Escuchar 1x",
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier
+                    .padding(6.dp)
+                    .size(18.dp)
+            )
+        }
+        Surface(
+            onClick = onPlaySlow,
+            shape = RoundedCornerShape(8.dp),
+            color = MaterialTheme.colorScheme.surfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.45f))
+        ) {
+            Icon(
+                imageVector = Icons.Filled.SlowMotionVideo,
+                contentDescription = "Escuchar despacio 0.65x",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .padding(6.dp)
+                    .size(18.dp)
+            )
         }
     }
 }

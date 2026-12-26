@@ -73,6 +73,7 @@ import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
+import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -139,12 +140,18 @@ fun ChallengeSessionScreen(
         }
     }
 
+    // Avisar una sola vez por sesión si no se detecta teclado ruso al llegar a un reto de escritura
+    var warnedMissingKeyboard by remember(session.title) { mutableStateOf(false) }
+
     // Reproducir automáticamente en preguntas de escucha pura o práctica oral
     LaunchedEffect(question.id) {
         if (question is ChallengeQuestion.MultipleChoice && question.hideWrittenRussianUntilAnswered) {
             onSpeakRussian(question.audioTextRu, false)
         } else if (question is ChallengeQuestion.SpeakingPractice) {
             onSpeakRussian(question.audioTextRu, false)
+        } else if (question is ChallengeQuestion.CyrillicWriting && !warnedMissingKeyboard) {
+            warnedMissingKeyboard = true
+            RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
         }
     }
 

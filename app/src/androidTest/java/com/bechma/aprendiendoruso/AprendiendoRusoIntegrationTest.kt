@@ -1,0 +1,459 @@
+package com.bechma.aprendiendoruso
+
+import android.app.UiAutomation
+import android.content.Context
+import android.os.ParcelFileDescriptor
+import android.provider.Settings
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.bechma.aprendiendoruso.data.progress.ProgressStore
+import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.ExternalResource
+import org.junit.runner.RunWith
+
+/**
+ * Regla que reinicia DataStore en memoria y en disco antes de cada test
+ * para garantizar ejecución completamente aislada y determinista.
+ */
+class ClearDataStoreRule : ExternalResource() {
+    override fun before() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        runBlocking {
+            ProgressStore(context).resetProgress()
+        }
+        RussianKeyboardDetector.resetDiagnosticsForTest()
+    }
+}
+
+/**
+ * Controlador de sistema para habilitar y deshabilitar realmente el subtipo de teclado ruso
+ * del emulador/dispositivo durante las pruebas instrumentadas, permitiendo pruebas positivas
+ * y negativas reales contra `InputMethodManager` y restaurando siempre la configuración al terminar.
+ */
+class RussianKeyboardDeviceRule : ExternalResource() {
+    private var originalEnabledInputMethods: String? = null
+    private var primaryImeId: String? = null
+    private var russianSubtypeHashesByIme: Map<String, Set<String>> = emptyMap()
+    private var preferredRussianSubtypeHash: String? = null
+
+    override fun before() {
+        originalEnabledInputMethods = null
+    }
+
+    override fun after() {
+        val saved = originalEnabledInputMethods
+        if (!saved.isNullOrBlank()) {
+            writeEnabledInputMethods(saved)
+        }
+        RussianKeyboardDetector.resetDiagnosticsForTest()
+    }
+
+    /**
+     * Habilita o deshabilita el teclado ruso real en los ajustes del sistema Android del emulador.
+     */
+    fun setRussianKeyboardEnabled(enabled: Boolean) {
+        if (originalEnabledInputMethods == null) {
+            originalEnabledInputMethods = readEnabledInputMethods()
+            discoverRussianSubtypes()
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val currentSetting = readEnabledInputMethods()
+        val entries = currentSetting.split(':').filter { it.isNotBlank() }
+
+        val updated = if (enabled) {
+            // Si el estado original ya tenía ruso, restaurarlo directamente preserva el subtipo nativo exacto de Gboard
+            val original = originalEnabledInputMethods
+            if (!original.isNullOrBlank() && containsAnyRussianHash(original)) {
+                original
+            } else {
+                val targetIme = primaryImeId
+                val targetHash = preferredRussianSubtypeHash
+                require(!targetIme.isNullOrBlank() && !targetHash.isNullOrBlank()) {
+                    "No se encontró ningún subtipo ruso instalado en los IMEs del emulador."
+                }
+                entries.joinToString(":") { entry ->
+                    val parts = entry.split(';').filter { it.isNotBlank() }
+                    if (parts.firstOrNull() == targetIme) {
+                        if (parts.contains(targetHash)) entry else "$entry;$targetHash"
+                    } else {
+                        entry
+                    }
+                }
+            }
+        } else {
+            entries.joinToString(":") { entry ->
+                val parts = entry.split(';').filter { it.isNotBlank() }
+                val imeId = parts.firstOrNull() ?: return@joinToString entry
+                val russianHashes = russianSubtypeHashesByIme[imeId].orEmpty()
+                if (russianHashes.isEmpty()) {
+                    entry
+                } else {
+                    val remaining = parts.drop(1).filterNot { it in russianHashes }
+                    if (remaining.isEmpty()) imeId else "$imeId;${remaining.joinToString(";")}"
+                }
+            }
+        }
+
+        writeEnabledInputMethods(updated)
+        waitForRussianKeyboardState(context, expectedEnabled = enabled)
+    }
+
+    private fun discoverRussianSubtypes() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        val map = mutableMapOf<String, MutableSet<String>>()
+
+        for (ime in imm.enabledInputMethodList.orEmpty()) {
+            val hashes = mutableSetOf<String>()
+            var bestCandidate: String? = null
+            var bestScore = -1
+
+            for (index in 0 until ime.subtypeCount) {
+                val subtype = ime.getSubtypeAt(index)
+                if (!subtype.mode.equals("keyboard", ignoreCase = true) && subtype.mode.isNotBlank()) {
+                    continue
+                }
+                @Suppress("DEPRECATION")
+                val tags = listOfNotNull(subtype.languageTag, subtype.locale)
+                if (RussianKeyboardDetector.hasRussianLocaleTags(tags)) {
+                    val hash = subtype.hashCode().toString()
+                    hashes += hash
+                    val score = when {
+                        !subtype.languageTag.isNullOrBlank() && subtype.languageTag.equals("ru-RU", ignoreCase = true) -> 3
+                        !subtype.languageTag.isNullOrBlank() -> 2
+                        else -> 1
+                    }
+                    if (score > bestScore) {
+                        bestScore = score
+                        bestCandidate = hash
+                    }
+                }
+            }
+            if (hashes.isNotEmpty()) {
+                map[ime.id] = hashes
+                if (primaryImeId == null) {
+                    primaryImeId = ime.id
+                    preferredRussianSubtypeHash = bestCandidate
+                }
+            }
+        }
+        russianSubtypeHashesByIme = map
+    }
+
+    private fun containsAnyRussianHash(settingValue: String): Boolean {
+        val entries = settingValue.split(':').filter { it.isNotBlank() }
+        return entries.any { entry ->
+            val parts = entry.split(';').filter { it.isNotBlank() }
+            val imeId = parts.firstOrNull() ?: return@any false
+            val russianHashes = russianSubtypeHashesByIme[imeId].orEmpty()
+            parts.drop(1).any { it in russianHashes }
+        }
+    }
+
+    private fun waitForRussianKeyboardState(context: Context, expectedEnabled: Boolean) {
+        val deadline = System.currentTimeMillis() + 5_000L
+        while (System.currentTimeMillis() < deadline) {
+            if (RussianKeyboardDetector.hasRussianKeyboardEnabled(context) == expectedEnabled) {
+                return
+            }
+            Thread.sleep(100L)
+        }
+        assertEquals(
+            "El estado real del teclado ruso en el emulador no cambió al valor esperado ($expectedEnabled).",
+            expectedEnabled,
+            RussianKeyboardDetector.hasRussianKeyboardEnabled(context)
+        )
+    }
+
+    private fun readEnabledInputMethods(): String {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
+        // En Android 14+ (targetSdk > 33) Settings.Secure.getString("enabled_input_methods") está restringido;
+        // reconstruimos la lista exacta de IMEs y subtipos explícitos desde InputMethodManager (API pública).
+        return imm.enabledInputMethodList.orEmpty().joinToString(":") { ime ->
+            val explicitSubtypes = imm.getEnabledInputMethodSubtypeList(ime, false).orEmpty()
+            if (explicitSubtypes.isEmpty()) {
+                ime.id
+            } else {
+                "${ime.id};${explicitSubtypes.joinToString(";") { it.hashCode().toString() }}"
+            }
+        }
+    }
+
+    private fun writeEnabledInputMethods(value: String) {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        // Nivel 1: Settings.Secure.putString directo (con WRITE_SECURE_SETTINGS en build debug; sin conflictos de UiAutomation)
+        try {
+            val updated = Settings.Secure.putString(
+                context.contentResolver,
+                Settings.Secure.ENABLED_INPUT_METHODS,
+                value
+            )
+            if (updated) {
+                return
+            }
+        } catch (_: SecurityException) {
+            // Nivel 2: fallback via UiAutomation shell si el test se lanzó sin pre-otorgar WRITE_SECURE_SETTINGS
+        }
+
+        runShell("settings put secure enabled_input_methods $value")
+        if (readEnabledInputMethods() != value) {
+            runShell("settings put secure enabled_input_methods '$value'")
+        }
+    }
+
+    private fun runShell(command: String): String {
+        val uiAutomation = InstrumentationRegistry.getInstrumentation()
+            .getUiAutomation(UiAutomation.FLAG_DONT_USE_ACCESSIBILITY)
+        val pfd = uiAutomation.executeShellCommand(command)
+        return ParcelFileDescriptor.AutoCloseInputStream(pfd).bufferedReader().use { it.readText().trim() }
+    }
+}
+
+/**
+ * Pruebas de integración instrumentadas (Jetpack Compose UI + DataStore + navegación real + IME del sistema)
+ * que verifican todos los casos de uso solicitados por el usuario en un dispositivo/emulador Android.
+ */
+@RunWith(AndroidJUnit4::class)
+class AprendiendoRusoIntegrationTest {
+
+    @get:Rule(order = 0)
+    val clearDataStoreRule = ClearDataStoreRule()
+
+    @get:Rule(order = 1)
+    val russianKeyboardRule = RussianKeyboardDeviceRule()
+
+    @get:Rule(order = 2)
+    val composeRule = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun bottomNavigationHousesProgressAndReferencesInsideSettings() {
+        // Barra inferior de 4 pestañas (sin Fuentes ni Progreso en primer nivel)
+        composeRule.onNodeWithText("Ruta").assertIsDisplayed()
+        composeRule.onNodeWithText("Cirílico").assertIsDisplayed()
+        composeRule.onNodeWithText("Retos").assertIsDisplayed()
+        composeRule.onNodeWithText("Ajustes").assertIsDisplayed()
+
+        // No debe haber etiquetas verbosas de "fuentes verificadas" en la pantalla principal
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("fuentes verificadas", substring = true).fetchSemanticsNodes().size
+        )
+
+        // Abrir Ajustes y comprobar que Progreso y Fuentes están dentro
+        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onNodeWithText("Progreso y Logros").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Memoria a largo plazo (Sistema Leitner SRS)").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+
+        composeRule.onNodeWithText("Fuentes Verificadas y Open Data").assertIsDisplayed().performClick()
+        composeRule.onNodeWithText("Fuentes (14)").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+    }
+
+    @Test
+    fun vocabShowsExampleSentenceWithMinimalLeftIconsAndRevealsTranslationOnTap() {
+        // Abrir Unidad 1 -> pestaña Vocabulario
+        composeRule.onAllNodesWithText("Estudiar").onFirst().performClick()
+        composeRule.onNodeWithText("Vocabulario (7)").performClick()
+
+        // Palabra principal y frase de ejemplo visibles, sin etiquetas verbosas
+        composeRule.onNodeWithText("ма́ма").assertIsDisplayed()
+        composeRule.onNodeWithText("Ма́ма там.").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("Uso en una frase", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Traducción oculta", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("fuentes verificadas", substring = true).fetchSemanticsNodes().size)
+
+        // Las traducciones NO deben mostrarse automáticamente por defecto
+        assertEquals(0, composeRule.onAllNodesWithText("mamá").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Mamá está allí.").fetchSemanticsNodes().size)
+
+        // Iconos de escucha 1x, 0.65x y traducción presentes
+        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar 1x").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.65x").fetchSemanticsNodes().isNotEmpty())
+
+        // Pulsar el icono de traducción de la palabra (1º) y de la frase (2º)
+        composeRule.onAllNodesWithContentDescription("Mostrar traducción")[0].performClick()
+        composeRule.onNodeWithText("mamá").assertIsDisplayed()
+
+        // Al revelar el 1º, el siguiente "Mostrar traducción" corresponde a la frase "Ма́ма там."
+        composeRule.onAllNodesWithContentDescription("Mostrar traducción").onFirst().performClick()
+        composeRule.onNodeWithText("Mamá está allí.").assertIsDisplayed()
+    }
+
+    @Test
+    fun disablingHideTranslationsRemovesTranslateIconAndShowsTranslationsAutomatically() {
+        // Ir a Ajustes y desactivar "Ocultar traducciones por defecto"
+        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasTestTag("switch_hide_translations"))
+        composeRule.onNodeWithTag("switch_hide_translations").assertIsOn().performClick()
+
+        // Esperar emisión asíncrona de DataStore
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onNodeWithTag("switch_hide_translations").fetchSemanticsNode()
+            node.config[SemanticsProperties.ToggleableState] == ToggleableState.Off
+        }
+        composeRule.onNodeWithTag("switch_hide_translations").assertIsOff()
+
+        // Ir a Cirílico: las traducciones deben mostrarse automáticamente y el icono de traducción debe desaparecer
+        composeRule.onNodeWithText("Cirílico").performClick()
+        composeRule.onNodeWithText("«mamá»").assertIsDisplayed()
+        composeRule.onNodeWithText("Mi mamá está ahora en casa.").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Mostrar traducción").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Ocultar traducción").fetchSemanticsNodes().size)
+
+        // Verificar lo mismo en Unidad 1 -> Vocabulario
+        composeRule.onNodeWithText("Ruta").performClick()
+        composeRule.onAllNodesWithText("Estudiar").onFirst().performClick()
+        composeRule.onNodeWithText("Vocabulario (7)").performClick()
+        composeRule.onNodeWithText("mamá").assertIsDisplayed()
+        composeRule.onNodeWithText("Mamá está allí.").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Mostrar traducción").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun settingsSupportsDarkModeTtsVoiceSelectionAndRemovesKeyboardHintsOption() {
+        composeRule.onNodeWithText("Ajustes").performClick()
+
+        // Activar Modo Oscuro y esperar persistencia DataStore
+        composeRule.onNodeWithText("Oscuro").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onNodeWithText("Oscuro").fetchSemanticsNode()
+            node.config.getOrElse(SemanticsProperties.Selected) { false }
+        }
+        composeRule.onNodeWithText("Oscuro").assertIsSelected()
+
+        // Verificar tarjeta de Voz rusa (TTS nativo) y botón Probar voz
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Probar voz"))
+        composeRule.onNodeWithText("Voz rusa (TTS nativo)").assertIsDisplayed()
+        composeRule.onNodeWithText("Probar voz").assertIsDisplayed()
+
+        // La antigua opción de pistas del teclado integrado ya no debe existir
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("Reiniciar todo el progreso"))
+        assertEquals(
+            0,
+            composeRule.onAllNodesWithText("Pistas fonéticas en el teclado cirílico").fetchSemanticsNodes().size
+        )
+    }
+
+    @Test
+    fun cyrillicWritingChallengeUsesNativeKeyboardWithoutIntegratedKeyboard() {
+        // Entrar a Retos -> Taller de Escritura Cirílica
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
+
+        // Debe aparecer el campo nativo y NO el antiguo teclado integrado ("Borrar todo" / "Espacio")
+        composeRule.onNodeWithText("Escribe en cirílico").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("Borrar todo").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Espacio").fetchSemanticsNodes().size)
+
+        // Escribir en cirílico y comprobar respuesta
+        composeRule.onNodeWithText("Escribe en cirílico").performTextInput("мама")
+        composeRule.onNodeWithText("Comprobar escritura").performClick()
+
+        // Aparece la tarjeta de resultado y el botón Siguiente reto
+        composeRule.onNodeWithText("Siguiente reto").assertIsDisplayed()
+    }
+
+    @Test
+    fun openDataStarterPackImportsAndLaunchesPlayableSession() {
+        composeRule.onNodeWithText("Ajustes").performClick()
+        composeRule.onNodeWithText("Fuentes Verificadas y Open Data").performClick()
+        composeRule.onNodeWithText("Open Data (0)").performClick()
+
+        composeRule.onNodeWithText("Importar paquete inicial verificado (offline)").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            composeRule.onAllNodesWithText("Open Data (6)").fetchSemanticsNodes().isNotEmpty()
+        }
+        composeRule.onNodeWithText("Open Data (6)").assertIsDisplayed()
+
+        // Desplazar en el LazyColumn principal (primer scrollable) hasta Mi Mazo Abierto y pulsar Jugar
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Jugar"))
+        composeRule.onNodeWithText("Jugar").performClick()
+        composeRule.onNodeWithContentDescription("Salir").assertIsDisplayed()
+    }
+
+    @Test
+    fun russianKeyboardDisabledShowsToastWarningInWritingChallengeAndFreeLab() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        // Caso negativo: deshabilitar realmente el teclado ruso en el emulador
+        russianKeyboardRule.setRussianKeyboardEnabled(false)
+        assertFalse(RussianKeyboardDetector.hasRussianKeyboardEnabled(context))
+        RussianKeyboardDetector.resetDiagnosticsForTest()
+
+        // 1) Abrir Taller de Escritura Cirílica -> debe disparar el Toast de recomendación
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            RussianKeyboardDetector.lastDetectionResult != null
+        }
+
+        assertEquals(false, RussianKeyboardDetector.lastDetectionResult)
+        assertEquals(1, RussianKeyboardDetector.lastWarningShownCount)
+        assertEquals(
+            RussianKeyboardDetector.MISSING_KEYBOARD_TOAST_MESSAGE,
+            RussianKeyboardDetector.lastWarningMessage
+        )
+
+        // 2) Salir y abrir Cirílico -> Pizarra libre -> también debe avisar si sigue deshabilitado
+        composeRule.onNodeWithContentDescription("Salir").performClick()
+        composeRule.onNodeWithText("Cirílico").performClick()
+        composeRule.onAllNodes(hasScrollAction())[1].performScrollToNode(hasText("Pizarra libre"))
+        composeRule.onNodeWithText("Pizarra libre").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            RussianKeyboardDetector.lastWarningShownCount >= 2
+        }
+        assertEquals(2, RussianKeyboardDetector.lastWarningShownCount)
+    }
+
+    @Test
+    fun russianKeyboardEnabledDoesNotShowToastWarningInWritingChallenge() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+        // Caso positivo: habilitar realmente el teclado ruso en el emulador
+        russianKeyboardRule.setRussianKeyboardEnabled(true)
+        assertTrue(RussianKeyboardDetector.hasRussianKeyboardEnabled(context))
+        RussianKeyboardDetector.resetDiagnosticsForTest()
+
+        // Abrir Taller de Escritura Cirílica -> NO debe mostrar Toast de advertencia
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            RussianKeyboardDetector.lastDetectionResult != null
+        }
+
+        assertEquals(true, RussianKeyboardDetector.lastDetectionResult)
+        assertEquals(0, RussianKeyboardDetector.lastWarningShownCount)
+        assertNull(RussianKeyboardDetector.lastWarningMessage)
+    }
+}

@@ -66,5 +66,43 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+    androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(libs.androidx.test.runner)
+    androidTestImplementation(libs.androidx.espresso.core)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     debugImplementation(libs.androidx.compose.ui.tooling)
+    debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+val grantDebugSecureSettings = tasks.register("grantDebugSecureSettings") {
+    dependsOn("installDebug")
+    val adbFileProvider = androidComponents.sdkComponents.adb
+    doLast {
+        val adb = adbFileProvider.get().asFile.absolutePath
+        val devicesProc = ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
+        val devicesOut = devicesProc.inputStream.bufferedReader().readText()
+        devicesProc.waitFor()
+
+        val serials = devicesOut.lineSequence()
+            .drop(1)
+            .map { it.trim() }
+            .filter { it.endsWith("\tdevice") || it.contains(" device") }
+            .map { it.split(Regex("\\s+")).first() }
+            .toList()
+
+        for (serial in serials) {
+            val proc = ProcessBuilder(
+                adb, "-s", serial, "shell", "pm", "grant",
+                "com.bechma.aprendiendoruso",
+                "android.permission.WRITE_SECURE_SETTINGS"
+            ).redirectErrorStream(true).start()
+            proc.inputStream.bufferedReader().readText()
+            proc.waitFor()
+        }
+    }
+}
+
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
+    dependsOn(grantDebugSecureSettings)
 }

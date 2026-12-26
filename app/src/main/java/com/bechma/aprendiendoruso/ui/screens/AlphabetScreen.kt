@@ -26,12 +26,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.LocaleList
@@ -42,6 +44,7 @@ import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
+import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
 
 @Composable
 fun AlphabetScreen(
@@ -53,6 +56,13 @@ fun AlphabetScreen(
     var selectedLetter by remember { mutableStateOf(CurriculumRepository.alphabet.first()) }
     var showWritingLab by remember { mutableStateOf(false) }
     var practiceText by remember { mutableStateOf("") }
+    val context = LocalContext.current
+
+    LaunchedEffect(showWritingLab) {
+        if (showWritingLab) {
+            RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
+        }
+    }
 
     val filteredLetters = remember(selectedGroup) {
         if (selectedGroup == null) CurriculumRepository.alphabet

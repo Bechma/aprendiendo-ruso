@@ -51,6 +51,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
@@ -297,7 +298,8 @@ fun SettingsScreen(
                         title = "Ocultar traducciones por defecto",
                         subtitle = "Usa el icono de traducción junto a cada frase para revelarla solo cuando quieras comprobarla.",
                         checked = progress.hideTranslationsByDefault,
-                        onCheckedChange = { onToggleHideTranslations() }
+                        onCheckedChange = { onToggleHideTranslations() },
+                        switchTestTag = "switch_hide_translations"
                     )
 
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
@@ -306,7 +308,8 @@ fun SettingsScreen(
                         title = "Audio lento por defecto (0.65x)",
                         subtitle = "Facilita distinguir sílabas, acento tónico y palatalización.",
                         checked = progress.slowAudioDefault,
-                        onCheckedChange = { onToggleSlowAudio() }
+                        onCheckedChange = { onToggleSlowAudio() },
+                        switchTestTag = "switch_slow_audio"
                     )
                 }
             }
@@ -423,7 +426,8 @@ private fun SettingsSwitchRow(
     title: String,
     subtitle: String,
     checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit
+    onCheckedChange: (Boolean) -> Unit,
+    switchTestTag: String? = null
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -439,6 +443,10 @@ private fun SettingsSwitchRow(
             )
         }
         Spacer(Modifier.width(12.dp))
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = if (switchTestTag != null) Modifier.testTag(switchTestTag) else Modifier
+        )
     }
 }

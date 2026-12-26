@@ -9,6 +9,7 @@ import com.bechma.aprendiendoruso.data.opendata.OpenDataClient
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.domain.GameChallengeEngine
 import com.bechma.aprendiendoruso.domain.SrsEngine
+import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -219,5 +220,14 @@ class CurriculumAndDomainTest {
             Random(7)
         )
         assertEquals(6, session.size)
+    }
+
+    @Test
+    fun russianKeyboardDetectorRecognizesRussianLocalesOnly() {
+        assertTrue(RussianKeyboardDetector.hasRussianLocaleTags(listOf("es-ES", "ru-RU")))
+        assertTrue(RussianKeyboardDetector.hasRussianLocaleTags(listOf("ru")))
+        assertTrue(RussianKeyboardDetector.hasRussianLocaleTags(listOf("RU_ru")))
+        assertFalse(RussianKeyboardDetector.hasRussianLocaleTags(listOf("es-ES", "en-US", "fr-FR")))
+        assertFalse(RussianKeyboardDetector.hasRussianLocaleTags(emptyList()))
     }
 }

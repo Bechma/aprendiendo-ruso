@@ -50,6 +50,7 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,7 @@ import com.bechma.aprendiendoruso.data.model.ReferenceCategory
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.OpenDataUiState
+import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -234,6 +236,10 @@ private fun OpenDataImportTab(
     val context = LocalContext.current
     val importedIds = remember(importedEntries) { importedEntries.map { it.id }.toSet() }
     val quickQueries = listOf("спасибо", "привет", "дом", "говорить", "нравится", "поезд")
+
+    LaunchedEffect(Unit) {
+        RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),

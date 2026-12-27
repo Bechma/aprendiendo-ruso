@@ -137,6 +137,10 @@ class ProgressStore(private val context: Context) {
         updateProgress { it.copy(selectedRussianVoiceName = voiceName) }
     }
 
+    suspend fun setPreferCloudStt(preferCloud: Boolean) {
+        updateProgress { it.copy(preferCloudStt = preferCloud) }
+    }
+
     suspend fun resetProgress() {
         updateProgress { UserProgress() }
     }

@@ -70,11 +70,25 @@ class RussianAudioIntegrationTest {
             )
             assertTrue("TTS no reportó voces rusas instaladas", readyState.availableRussianVoices.isNotEmpty())
             assertTrue("SpeechRecognizer no está disponible en este emulador", readyState.speechRecognizerAvailable)
-            // Verificar etiquetas limpias de voces (sin 'LOCAL' repetido en todas)
+            // Verificar nombres legibles/humanos (sin códigos técnicos opacos DFC/RUC/RUD/RUE/RUF/LOCAL)
             assertTrue(
-                "Las etiquetas de voz deberían distinguir el código de voz",
-                readyState.availableRussianVoices.any { !it.displayLabel.contains("(LOCAL ") }
+                "Las etiquetas de voz no deberían mostrar códigos opacos ni LOCAL",
+                readyState.availableRussianVoices.none { v ->
+                    listOf("(DFC", "(RUC", "(RUD", "(RUE", "(RUF", "(LOCAL").any { v.displayLabel.contains(it) }
+                }
             )
+            assertTrue(
+                "Las voces rusas de Google TTS deben mostrar nombres identificables",
+                readyState.availableRussianVoices.any { it.displayLabel.startsWith("Anna (") || it.displayLabel.startsWith("Dmitri (") }
+            )
+
+            // Comprobar preferencia de volver a la nube (preferCloudStt) y preview por voz
+            val sampleVoice = readyState.availableRussianVoices.first().voiceName
+            engine.previewVoice(sampleVoice)
+            engine.setPreferCloudStt(true)
+            assertTrue("preferCloudStt debe activarse", engine.state.value.preferCloudStt)
+            engine.setPreferCloudStt(false)
+            assertTrue("preferCloudStt debe desactivarse", !engine.state.value.preferCloudStt)
 
             // 2. Sintetizar audio ruso real a WAV usando RussianAudioEngine
             val phrase = "Привет, как дела"

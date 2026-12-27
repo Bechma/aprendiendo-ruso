@@ -174,9 +174,10 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                         onOpenReferences = { navController.navigate("references") },
                         onSelectThemeMode = viewModel::setThemeMode,
                         onSelectRussianVoice = viewModel::selectRussianVoice,
+                        onPreviewRussianVoice = viewModel::previewRussianVoice,
                         onRefreshVoices = viewModel::refreshRussianVoices,
-                        onTestVoice = { viewModel.speakRussian("Привет! Как дела?", forceSlow = false) },
                         onDownloadOfflineRussianStt = viewModel::downloadOfflineRussianStt,
+                        onSetPreferCloudStt = viewModel::setPreferCloudStt,
                         onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
                         onToggleSlowAudio = viewModel::toggleSlowAudio,
                         onResetProgress = viewModel::resetProgress

@@ -28,6 +28,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bechma.aprendiendoruso.data.progress.ProgressStore
 import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -98,13 +99,20 @@ class RussianKeyboardDeviceRule : ExternalResource() {
                 require(!targetIme.isNullOrBlank() && !targetHash.isNullOrBlank()) {
                     "No se encontró ningún subtipo ruso instalado en los IMEs del emulador."
                 }
-                entries.joinToString(":") { entry ->
-                    val parts = entry.split(';').filter { it.isNotBlank() }
-                    if (parts.firstOrNull() == targetIme) {
-                        if (parts.contains(targetHash)) entry else "$entry;$targetHash"
-                    } else {
-                        entry
+                val hasTargetEntry = entries.any { entry ->
+                    entry.split(';').firstOrNull() == targetIme
+                }
+                if (hasTargetEntry) {
+                    entries.joinToString(":") { entry ->
+                        val parts = entry.split(';').filter { it.isNotBlank() }
+                        if (parts.firstOrNull() == targetIme) {
+                            if (parts.contains(targetHash)) entry else "$entry;$targetHash"
+                        } else {
+                            entry
+                        }
                     }
+                } else {
+                    (entries + "$targetIme;$targetHash").joinToString(":")
                 }
             }
         } else {
@@ -130,7 +138,10 @@ class RussianKeyboardDeviceRule : ExternalResource() {
         val imm = context.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
         val map = mutableMapOf<String, MutableSet<String>>()
 
-        for (ime in imm.enabledInputMethodList.orEmpty()) {
+        val candidateImes = (imm.enabledInputMethodList.orEmpty() + imm.inputMethodList.orEmpty())
+            .distinctBy { it.id }
+
+        for (ime in candidateImes) {
             val hashes = mutableSetOf<String>()
             var bestCandidate: String? = null
             var bestScore = -1
@@ -343,18 +354,24 @@ class AprendiendoRusoIntegrationTest {
     fun settingsSupportsDarkModeTtsVoiceSelectionAndRemovesKeyboardHintsOption() {
         composeRule.onNodeWithText("Ajustes").performClick()
 
-        // Activar Modo Oscuro y esperar persistencia DataStore
-        composeRule.onNodeWithText("Oscuro").performClick()
+        // Los botones de apariencia son solo iconos (sin etiquetas de texto "Sistema"/"Claro"/"Oscuro")
+        assertEquals(0, composeRule.onAllNodesWithText("Sistema").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Claro").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Oscuro").fetchSemanticsNodes().size)
+
+        // Activar Modo Oscuro mediante el chip de icono y esperar persistencia DataStore
+        composeRule.onNodeWithTag("theme_chip_dark").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            val node = composeRule.onNodeWithText("Oscuro").fetchSemanticsNode()
+            val node = composeRule.onNodeWithTag("theme_chip_dark").fetchSemanticsNode()
             node.config.getOrElse(SemanticsProperties.Selected) { false }
         }
-        composeRule.onNodeWithText("Oscuro").assertIsSelected()
+        composeRule.onNodeWithTag("theme_chip_dark").assertIsSelected()
 
-        // Verificar tarjeta de Voz rusa (TTS nativo) y botón Probar voz
-        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Probar voz"))
+        // Verificar tarjeta de Voz rusa (TTS nativo), icono de prueba por voz y ausencia del botón "Probar voz"
+        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Voces del sistema"))
         composeRule.onNodeWithText("Voz rusa (TTS nativo)").assertIsDisplayed()
-        composeRule.onNodeWithText("Probar voz").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Probar voz predeterminada").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("Probar voz").fetchSemanticsNodes().size)
 
         // La antigua opción de pistas del teclado integrado ya no debe existir
         composeRule.onAllNodes(hasScrollAction()).onFirst()
@@ -363,6 +380,108 @@ class AprendiendoRusoIntegrationTest {
             0,
             composeRule.onAllNodesWithText("Pistas fonéticas en el teclado cirílico").fetchSemanticsNodes().size
         )
+    }
+
+    @Test
+    fun settingsListsHumanNamedRussianVoicesAndPreviewsWithoutChangingSelection() {
+        composeRule.onNodeWithText("Ajustes").performClick()
+
+        // Esperar a que las voces TTS rusas se carguen con nombres humanos identificables
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Anna (Femenina · Offline)").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        // Verificar que no aparezcan etiquetas técnicas opacas ni el alias duplicado
+        listOf("(DFC", "(RUC", "(RUD", "(RUE", "(RUF", "(LOCAL", "Ruso del sistema").forEach { badTag ->
+            assertEquals(
+                "No debería mostrarse la etiqueta técnica '$badTag'",
+                0,
+                composeRule.onAllNodesWithText(badTag, substring = true).fetchSemanticsNodes().size
+            )
+        }
+
+        // Desplazar hasta ver las 5 voces offline con nombres humanos y género
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("Alekséi (Masculina · Offline)"))
+        composeRule.onNodeWithText("Anna (Femenina · Offline)").assertIsDisplayed()
+        composeRule.onNodeWithText("Elena (Femenina · Offline)").assertIsDisplayed()
+        composeRule.onNodeWithText("Dmitri (Masculina · Offline)").assertIsDisplayed()
+        composeRule.onNodeWithText("Irina (Femenina · Offline)").assertIsDisplayed()
+        composeRule.onNodeWithText("Alekséi (Masculina · Offline)").assertIsDisplayed()
+
+        // Predeterminada está seleccionada inicialmente
+        composeRule.onNodeWithText("Predeterminada").assertIsSelected()
+
+        // Pulsar el icono de altavoz junto a Irina reproduce muestra SIN cambiar la selección actual
+        composeRule.onNodeWithContentDescription("Probar Irina (Femenina · Offline)")
+            .assertIsDisplayed()
+            .performClick()
+        composeRule.onNodeWithText("Predeterminada").assertIsSelected()
+
+        // Seleccionar Dmitri sí actualiza y persiste la voz elegida
+        composeRule.onNodeWithText("Dmitri (Masculina · Offline)").performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onNodeWithText("Dmitri (Masculina · Offline)").fetchSemanticsNode()
+            node.config.getOrElse(SemanticsProperties.Selected) { false }
+        }
+        composeRule.onNodeWithText("Dmitri (Masculina · Offline)").assertIsSelected()
+    }
+
+    @Test
+    fun settingsShowsSttOfflineDeleteAndCloudToggleFlow() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        composeRule.onNodeWithText("Ajustes").performClick()
+
+        // Desplazar hasta la sección de preferencias para garantizar que el bloque STT quede completamente visible
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasText("Preferencias de estudio"))
+
+        // Esperar a que Android resuelva el estado del paquete offline ru-RU
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodesWithText("Eliminar modelo STT y volver a la nube").fetchSemanticsNodes().isNotEmpty() ||
+                composeRule.onAllNodesWithText("Descargar ruso offline (STT)").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        val hasOfflineInstalled = composeRule
+            .onAllNodesWithText("Eliminar modelo STT y volver a la nube")
+            .fetchSemanticsNodes()
+            .isNotEmpty()
+
+        if (hasOfflineInstalled) {
+            // 1) Estado offline activo: muestra estado y botón para eliminar modelo y volver a la nube
+            composeRule.onAllNodes(hasScrollAction()).onFirst()
+                .performScrollToNode(hasText("Eliminar modelo STT y volver a la nube"))
+            composeRule.onNodeWithText("usando modelo offline ru-RU instalado", substring = true)
+                .assertIsDisplayed()
+            composeRule.onNodeWithText("Eliminar modelo STT y volver a la nube")
+                .assertIsDisplayed()
+
+            // 2) Al cambiar a modo nube, la UI refleja modo nube y ofrece "Usar offline" + "Eliminar modelo"
+            runBlocking {
+                ProgressStore(context).setPreferCloudStt(true)
+            }
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Usar offline").fetchSemanticsNodes().isNotEmpty()
+            }
+            composeRule.onAllNodes(hasScrollAction()).onFirst()
+                .performScrollToNode(hasText("Usar offline"))
+            composeRule.onNodeWithText("usando la nube (online)", substring = true).assertIsDisplayed()
+            composeRule.onNodeWithText("Usar offline").assertIsDisplayed()
+            composeRule.onNodeWithText("Eliminar modelo").assertIsDisplayed()
+
+            // 3) Pulsar "Usar offline" vuelve a activar el modelo offline persistido en DataStore
+            composeRule.onNodeWithText("Usar offline").performClick()
+            composeRule.waitUntil(timeoutMillis = 5_000) {
+                composeRule.onAllNodesWithText("Eliminar modelo STT y volver a la nube").fetchSemanticsNodes().isNotEmpty()
+            }
+            val preferCloudAfter = runBlocking { ProgressStore(context).progressFlow.first().preferCloudStt }
+            assertFalse("preferCloudStt debe volver a false al pulsar Usar offline", preferCloudAfter)
+        } else {
+            // En un emulador sin paquete offline instalado, ofrece descargarlo
+            composeRule.onAllNodes(hasScrollAction()).onFirst()
+                .performScrollToNode(hasText("Descargar ruso offline (STT)"))
+            composeRule.onNodeWithText("Descargar ruso offline (STT)").assertIsDisplayed()
+        }
     }
 
     @Test

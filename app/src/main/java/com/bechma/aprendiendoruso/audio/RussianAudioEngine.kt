@@ -61,6 +61,7 @@ data class AudioEngineState(
     val onDeviceRecognizerAvailable: Boolean = false,
     val offlineRussianSttStatus: OfflineSttStatus = OfflineSttStatus.UNKNOWN,
     val offlineSttDownloadProgress: Int? = null,
+    val preferCloudStt: Boolean = false,
     val livePartialTranscript: String? = null,
     val lastSpokenHypotheses: List<String> = emptyList(),
     val statusMessageEs: String? = null
@@ -180,11 +181,16 @@ class RussianAudioEngine(private val context: Context) {
         } catch (_: Exception) {
             emptySet()
         }
-        return rawVoices
-            .filter { voice ->
-                voice.locale?.language.equals("ru", ignoreCase = true) &&
-                    !voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
-            }
+        val installedRussianVoices = rawVoices.filter { voice ->
+            voice.locale?.language.equals("ru", ignoreCase = true) &&
+                !voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+        }
+        val concreteVoices = installedRussianVoices.filterNot {
+            it.name.equals("ru-RU-language", ignoreCase = true) ||
+                it.name.equals("ru_RU_language", ignoreCase = true)
+        }
+        val targetVoices = if (concreteVoices.isNotEmpty()) concreteVoices else installedRussianVoices
+        return targetVoices
             .sortedWith(
                 compareBy<Voice> { it.isNetworkConnectionRequired }
                     .thenByDescending { it.quality }
@@ -192,34 +198,23 @@ class RussianAudioEngine(private val context: Context) {
             )
             .mapIndexed { index, voice ->
                 val offline = !voice.isNetworkConnectionRequired
-                val shortCode = formatVoiceCode(voice.name)
                 val qualityText = when {
                     voice.quality >= Voice.QUALITY_HIGH -> "Alta"
                     voice.quality >= Voice.QUALITY_NORMAL -> "Normal"
                     else -> "Básica"
                 }
-                val modeText = if (offline) "Offline" else "Online"
                 RussianVoiceOption(
                     voiceName = voice.name,
-                    displayLabel = "Voz rusa ${index + 1} ($shortCode · $modeText)",
+                    displayLabel = formatVoiceDisplayLabel(
+                        rawName = voice.name,
+                        features = voice.features.orEmpty(),
+                        index = index,
+                        isOffline = offline
+                    ),
                     isOffline = offline,
                     qualityLabel = qualityText
                 )
             }
-    }
-
-    private fun formatVoiceCode(rawName: String): String {
-        val trimmed = rawName
-            .removeSuffix("-local")
-            .removeSuffix("-network")
-            .removeSuffix("_local")
-            .removeSuffix("_network")
-        return trimmed
-            .substringAfterLast('-')
-            .replace('_', ' ')
-            .uppercase(Locale.ROOT)
-            .ifBlank { "RU" }
-            .take(10)
     }
 
     fun refreshVoices() {
@@ -417,13 +412,15 @@ class RussianAudioEngine(private val context: Context) {
         pendingPreferredVoiceName = voiceName
         val engine = tts ?: return
         if (!_state.value.ttsReady) return
+        applyVoiceToEngine(engine, voiceName)
+        _state.value = _state.value.copy(activeVoiceName = engine.voice?.name)
+    }
 
+    private fun applyVoiceToEngine(engine: TextToSpeech, voiceName: String?) {
         if (voiceName.isNullOrBlank()) {
             engine.setLanguage(russianLocale)
-            _state.value = _state.value.copy(activeVoiceName = engine.voice?.name)
             return
         }
-
         val target = try {
             engine.voices?.firstOrNull { it.name == voiceName }
         } catch (_: Exception) {
@@ -431,10 +428,13 @@ class RussianAudioEngine(private val context: Context) {
         }
         if (target != null) {
             engine.voice = target
-            _state.value = _state.value.copy(activeVoiceName = target.name)
         } else {
             engine.setLanguage(russianLocale)
         }
+    }
+
+    fun setPreferCloudStt(preferCloud: Boolean) {
+        _state.value = _state.value.copy(preferCloudStt = preferCloud)
     }
 
     fun speakRussian(text: String, slow: Boolean = false) {
@@ -451,6 +451,7 @@ class RussianAudioEngine(private val context: Context) {
             )
             return
         }
+        applyVoiceToEngine(engine, pendingPreferredVoiceName)
         val cleanText = CyrillicTextEvaluator.stripStressMarks(text)
         val utteranceId = "ru_${System.nanoTime()}"
         val key = playbackKey(cleanText, slow)
@@ -462,6 +463,39 @@ class RussianAudioEngine(private val context: Context) {
             _state.value = _state.value.copy(
                 activePlaybackKey = null,
                 statusMessageEs = "No se pudo reproducir el audio en ruso."
+            )
+        }
+    }
+
+    /**
+     * Reproduce una frase de prueba usando una voz rusa concreta sin alterar la selección guardada.
+     */
+    fun previewVoice(voiceName: String?, sampleText: String = "Привет! Как дела?") {
+        val engine = tts
+        if (engine == null || !_state.value.ttsReady) {
+            _state.value = _state.value.copy(
+                statusMessageEs = "El sintetizador de voz (TTS) aún no está listo o no está disponible en este dispositivo."
+            )
+            return
+        }
+        if (!_state.value.russianVoiceAvailable) {
+            _state.value = _state.value.copy(
+                statusMessageEs = "Instala una voz rusa (ru-RU) desde Ajustes → Voces del sistema."
+            )
+            return
+        }
+        applyVoiceToEngine(engine, voiceName)
+        val cleanText = CyrillicTextEvaluator.stripStressMarks(sampleText)
+        val utteranceId = "ru_preview_${System.nanoTime()}"
+        val key = voicePreviewKey(voiceName)
+        currentUtteranceId = utteranceId
+        _state.value = _state.value.copy(activePlaybackKey = key)
+        engine.setSpeechRate(0.98f)
+        val result = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (result != TextToSpeech.SUCCESS) {
+            _state.value = _state.value.copy(
+                activePlaybackKey = null,
+                statusMessageEs = "No se pudo reproducir la muestra de voz rusa."
             )
         }
     }
@@ -504,9 +538,109 @@ class RussianAudioEngine(private val context: Context) {
     }
 
     companion object {
+        private val TECHNICAL_VOICE_TOKENS = setOf(
+            "ru", "rus", "russian", "x", "local", "network", "default", "language",
+            "low", "medium", "high", "normal", "neural", "standard", "wavenet",
+            "studio", "smt", "tts", "voice", "android", "google", "samsung",
+            "multi", "seanet", "embedded", "offline", "online", "v1", "v2", "v3"
+        )
+
+        /**
+         * Nombres identificables y género para los códigos internos opacos de Google TTS ruso (ru-RU),
+         * ya que Google TTS no expone nombres propios en la API `TextToSpeech.Voice`.
+         */
+        private val KNOWN_GOOGLE_RU_VOICES = mapOf(
+            "dfc" to ("Anna" to "Femenina"),
+            "ruc" to ("Elena" to "Femenina"),
+            "rud" to ("Dmitri" to "Masculina"),
+            "rue" to ("Irina" to "Femenina"),
+            "ruf" to ("Alekséi" to "Masculina")
+        )
+
         fun playbackKey(text: String, slow: Boolean): String {
             val clean = CyrillicTextEvaluator.stripStressMarks(text).trim()
             return "$clean|${if (slow) "slow" else "normal"}"
+        }
+
+        fun voicePreviewKey(voiceName: String?): String {
+            return "voice_preview|${voiceName ?: "default"}"
+        }
+
+        /**
+         * Genera una etiqueta legible e identificable para una voz rusa TTS:
+         * 1. Si el motor asigna un nombre propio (en `features` o en el ID, p. ej. "Milena", "Irina", "Maxim"), lo usa.
+         * 2. Si es un código interno conocido de Google TTS (`dfc`, `ruc`, `rud`, `rue`, `ruf`), asigna un nombre
+         *    ruso memorable y su género real en lugar del código técnico.
+         * 3. Si es la voz genérica del sistema o un código desconocido, usa una etiqueta limpia sin códigos crípticos.
+         */
+        internal fun formatVoiceDisplayLabel(
+            rawName: String,
+            features: Set<String>,
+            index: Int,
+            isOffline: Boolean
+        ): String {
+            val modeText = if (isOffline) "Offline" else "Online"
+
+            // 1. Buscar nombre asignado en features (p. ej. "name=Milena" o "displayName=Irina")
+            val featureAssignedName = features.firstNotNullOfOrNull { entry ->
+                val idx = entry.indexOf('=')
+                if (idx <= 0) return@firstNotNullOfOrNull null
+                val key = entry.substring(0, idx).trim().lowercase(Locale.ROOT)
+                val value = entry.substring(idx + 1).trim()
+                if (key in setOf("name", "voicename", "displayname", "speaker") && value.isNotBlank()) {
+                    value
+                } else {
+                    null
+                }
+            }
+            if (!featureAssignedName.isNullOrBlank()) {
+                return "${toTitleWord(featureAssignedName)} · $modeText"
+            }
+
+            // 2. Voz genérica de idioma del sistema
+            if (rawName.equals("ru-RU-language", ignoreCase = true) ||
+                rawName.equals("ru_RU_language", ignoreCase = true)
+            ) {
+                return "Ruso del sistema · $modeText"
+            }
+
+            // 3. Extraer tokens del nombre técnico
+            val tokens = rawName
+                .split('-', '_', '.', ' ', '/', '#')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+
+            // 4. Códigos internos conocidos de Google TTS ruso -> nombre humano + género real
+            val knownGoogleVoice = tokens.firstNotNullOfOrNull { token ->
+                KNOWN_GOOGLE_RU_VOICES[token.lowercase(Locale.ROOT)]
+            }
+            if (knownGoogleVoice != null) {
+                val (humanName, gender) = knownGoogleVoice
+                return "$humanName ($gender · $modeText)"
+            }
+
+            // 5. Detectar nombres propios asignados por otros motores (>= 4 letras no técnicos)
+            val assignedNameTokens = tokens.filter { token ->
+                val lower = token.lowercase(Locale.ROOT)
+                lower !in TECHNICAL_VOICE_TOKENS &&
+                    lower.length >= 4 &&
+                    lower.all { it.isLetter() }
+            }
+            if (assignedNameTokens.isNotEmpty()) {
+                val friendlyName = assignedNameTokens.joinToString(" ") { toTitleWord(it) }
+                return "$friendlyName · $modeText"
+            }
+
+            // 6. Fallback limpio sin códigos técnicos opacos
+            return "Voz rusa ${index + 1} · $modeText"
+        }
+
+        private fun toTitleWord(word: String): String {
+            val trimmed = word.trim()
+            if (trimmed.isEmpty()) return trimmed
+            return trimmed.replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase(Locale.ROOT) else ch.toString()
+            }
         }
 
         internal fun isRussianTag(tag: String): Boolean {
@@ -528,7 +662,8 @@ class RussianAudioEngine(private val context: Context) {
     }
 
     fun startListeningRussian(onResults: (List<String>) -> Unit) {
-        val useOfflineOnDevice = _state.value.offlineRussianSttStatus == OfflineSttStatus.INSTALLED &&
+        val useOfflineOnDevice = !_state.value.preferCloudStt &&
+            _state.value.offlineRussianSttStatus == OfflineSttStatus.INSTALLED &&
             checkOnDeviceRecognizerAvailable()
         startListeningInternal(
             audioSource = null,

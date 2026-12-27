@@ -78,6 +78,7 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             progress.collect { current ->
                 audioEngine.applyVoiceByName(current.selectedRussianVoiceName)
+                audioEngine.setPreferCloudStt(current.preferCloudStt)
             }
         }
     }
@@ -86,6 +87,17 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
         audioEngine.applyVoiceByName(voiceName)
         viewModelScope.launch {
             progressStore.setSelectedRussianVoice(voiceName)
+        }
+    }
+
+    fun previewRussianVoice(voiceName: String?) {
+        audioEngine.previewVoice(voiceName)
+    }
+
+    fun setPreferCloudStt(preferCloud: Boolean) {
+        audioEngine.setPreferCloudStt(preferCloud)
+        viewModelScope.launch {
+            progressStore.setPreferCloudStt(preferCloud)
         }
     }
 
@@ -111,6 +123,7 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun downloadOfflineRussianStt() {
+        setPreferCloudStt(false)
         audioEngine.downloadOfflineRussianSttModel()
     }
 

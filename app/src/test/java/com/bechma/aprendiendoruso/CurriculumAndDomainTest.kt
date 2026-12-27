@@ -263,4 +263,71 @@ class CurriculumAndDomainTest {
         assertTrue(RussianAudioEngine.isRussianTag("ru"))
         assertFalse(RussianAudioEngine.isRussianTag("es-ES"))
     }
+
+    @Test
+    fun audioEngineUsesAssignedVoiceNamesWhenAvailable() {
+        assertEquals(
+            "Milena · Offline",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-ru-x-custom-local",
+                features = setOf("name=Milena"),
+                index = 0,
+                isOffline = true
+            )
+        )
+        assertEquals(
+            "Irina · Offline",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru_RU-irina-medium",
+                features = emptySet(),
+                index = 1,
+                isOffline = true
+            )
+        )
+        assertEquals(
+            "Maxim · Online",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-RU-Maxim",
+                features = emptySet(),
+                index = 2,
+                isOffline = false
+            )
+        )
+        assertEquals(
+            "Ruso del sistema · Offline",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-RU-language",
+                features = emptySet(),
+                index = 0,
+                isOffline = true
+            )
+        )
+        assertEquals(
+            "Irina (Femenina · Offline)",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-ru-x-rue-local",
+                features = emptySet(),
+                index = 3,
+                isOffline = true
+            )
+        )
+        assertEquals(
+            "Dmitri (Masculina · Online)",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-ru-x-rud-network",
+                features = emptySet(),
+                index = 2,
+                isOffline = false
+            )
+        )
+        assertEquals(
+            "Voz rusa 1 · Offline",
+            RussianAudioEngine.formatVoiceDisplayLabel(
+                rawName = "ru-ru-x-xyz-local",
+                features = emptySet(),
+                index = 0,
+                isOffline = true
+            )
+        )
+    }
 }

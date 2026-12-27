@@ -230,7 +230,8 @@ data class UserProgress(
     val slowAudioDefault: Boolean = false,
     val hideTranslationsByDefault: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
-    val selectedRussianVoiceName: String? = null
+    val selectedRussianVoiceName: String? = null,
+    val preferCloudStt: Boolean = false
 )
 
 /**

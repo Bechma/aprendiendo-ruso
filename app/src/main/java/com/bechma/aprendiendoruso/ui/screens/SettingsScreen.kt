@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.audio.AudioEngineState
+import com.bechma.aprendiendoruso.audio.OfflineSttStatus
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.UserProgress
@@ -70,6 +71,7 @@ fun SettingsScreen(
     onSelectRussianVoice: (String?) -> Unit,
     onRefreshVoices: () -> Unit,
     onTestVoice: () -> Unit,
+    onDownloadOfflineRussianStt: () -> Unit = {},
     onToggleHideTranslations: () -> Unit,
     onToggleSlowAudio: () -> Unit,
     onResetProgress: () -> Unit,
@@ -211,13 +213,22 @@ fun SettingsScreen(
                     }
 
                     Text(
-                        text = if (audioState.availableRussianVoices.isNotEmpty()) {
-                            "Elige la voz nativa rusa instalada en tu dispositivo (${audioState.availableRussianVoices.size} disponibles)."
-                        } else {
-                            "Se usará la voz rusa predeterminada de Android. Puedes descargar voces rusas adicionales en los ajustes TTS del sistema."
+                        text = when {
+                            !audioState.ttsReady ->
+                                "No se detectó un motor TTS activo. En emulador usa una imagen con Google Play (Google Speech Services)."
+                            audioState.availableRussianVoices.isNotEmpty() ->
+                                "Elige la voz nativa rusa instalada en tu dispositivo (${audioState.availableRussianVoices.size} disponibles)."
+                            audioState.russianVoiceAvailable ->
+                                "Se usará la voz rusa predeterminada de Android. Puedes descargar voces rusas adicionales en los ajustes TTS del sistema."
+                            else ->
+                                "Falta el paquete de voz ruso (ru-RU). Pulsa «Voces del sistema» para instalarlo."
                         },
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = if (!audioState.ttsReady || !audioState.russianVoiceAvailable) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
 
                     FlowRow(
@@ -270,6 +281,49 @@ fun SettingsScreen(
                             shape = RoundedCornerShape(10.dp)
                         ) {
                             Text("Voces del sistema", style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val sttStatusText = when {
+                            !audioState.speechRecognizerAvailable ->
+                                "Reconocimiento de voz (STT): no disponible en este dispositivo/emulador."
+                            audioState.offlineRussianSttStatus == OfflineSttStatus.INSTALLED ->
+                                "Reconocimiento de voz ruso (STT): listo (online y offline ru-RU instalado)."
+                            audioState.offlineRussianSttStatus == OfflineSttStatus.DOWNLOADING ->
+                                "Reconocimiento de voz ruso (STT): descargando paquete offline ru-RU" +
+                                    (audioState.offlineSttDownloadProgress?.let { " ($it%)" } ?: "...")
+                            audioState.offlineRussianSttStatus == OfflineSttStatus.DOWNLOADABLE ->
+                                "Reconocimiento de voz ruso (STT): activo online. Puedes descargar el paquete offline ru-RU."
+                            else ->
+                                "Reconocimiento de voz ruso (STT): activo (requiere conexión si no hay paquete offline)."
+                        }
+                        Text(
+                            text = sttStatusText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (!audioState.speechRecognizerAvailable) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
+                        )
+                        if (audioState.offlineRussianSttStatus == OfflineSttStatus.DOWNLOADABLE) {
+                            OutlinedButton(
+                                onClick = onDownloadOfflineRussianStt,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Text("Descargar ruso offline (STT)", style = MaterialTheme.typography.labelMedium)
+                            }
+                        }
+                        audioState.statusMessageEs?.let { msg ->
+                            Text(
+                                text = msg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
+                            )
                         }
                     }
                 }

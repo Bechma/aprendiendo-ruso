@@ -47,6 +47,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
@@ -84,6 +85,8 @@ fun ChallengeSessionScreen(
     onSpeakRussian: (String, Boolean) -> Unit,
     onStartListening: ((List<String>) -> Unit) -> Unit,
     onStopListening: () -> Unit,
+    onCancelListening: () -> Unit = onStopListening,
+    onClearAudioMessage: () -> Unit = {},
     onSubmitAnswer: (ChallengeQuestion, Boolean) -> Unit,
     onAdvance: () -> Unit,
     onClose: () -> Unit
@@ -143,8 +146,18 @@ fun ChallengeSessionScreen(
     // Avisar una sola vez por sesión si no se detecta teclado ruso al llegar a un reto de escritura
     var warnedMissingKeyboard by remember(session.title) { mutableStateOf(false) }
 
+    // Liberar reconocedor al salir de la pantalla
+    DisposableEffect(Unit) {
+        onDispose {
+            onCancelListening()
+            onClearAudioMessage()
+        }
+    }
+
     // Reproducir automáticamente en preguntas de escucha pura o práctica oral
     LaunchedEffect(question.id) {
+        onCancelListening()
+        onClearAudioMessage()
         if (question is ChallengeQuestion.MultipleChoice && question.hideWrittenRussianUntilAnswered) {
             onSpeakRussian(question.audioTextRu, false)
         } else if (question is ChallengeQuestion.SpeakingPractice) {
@@ -179,7 +192,8 @@ fun ChallengeSessionScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = {
-                        onStopListening()
+                        onCancelListening()
+                        onClearAudioMessage()
                         onClose()
                     }) {
                         Icon(Icons.Filled.Close, contentDescription = "Salir")
@@ -605,12 +619,23 @@ fun ChallengeSessionScreen(
                             )
                         }
 
+                        audioState.livePartialTranscript?.let { live ->
+                            Text(
+                                text = "Escuchado en vivo: «$live»",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+
                         audioState.statusMessageEs?.let { msg ->
                             Text(
                                 text = msg,
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = if (audioState.isListening) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.error
+                                color = if (audioState.isListening || msg.startsWith("Procesando")) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.error
+                                }
                             )
                         }
 
@@ -701,7 +726,8 @@ fun ChallengeSessionScreen(
                         )
                         Button(
                             onClick = {
-                                onStopListening()
+                                onCancelListening()
+                                onClearAudioMessage()
                                 onAdvance()
                             },
                             modifier = Modifier.fillMaxWidth(),

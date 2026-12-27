@@ -91,14 +91,20 @@ val grantDebugSecureSettings = tasks.register("grantDebugSecureSettings") {
             .map { it.split(Regex("\\s+")).first() }
             .toList()
 
+        val permissionsToGrant = listOf(
+            "android.permission.WRITE_SECURE_SETTINGS",
+            "android.permission.RECORD_AUDIO"
+        )
         for (serial in serials) {
-            val proc = ProcessBuilder(
-                adb, "-s", serial, "shell", "pm", "grant",
-                "com.bechma.aprendiendoruso",
-                "android.permission.WRITE_SECURE_SETTINGS"
-            ).redirectErrorStream(true).start()
-            proc.inputStream.bufferedReader().readText()
-            proc.waitFor()
+            for (permission in permissionsToGrant) {
+                val proc = ProcessBuilder(
+                    adb, "-s", serial, "shell", "pm", "grant",
+                    "com.bechma.aprendiendoruso",
+                    permission
+                ).redirectErrorStream(true).start()
+                proc.inputStream.bufferedReader().readText()
+                proc.waitFor()
+            }
         }
     }
 }

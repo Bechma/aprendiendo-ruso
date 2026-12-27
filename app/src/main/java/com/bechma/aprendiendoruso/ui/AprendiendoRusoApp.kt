@@ -176,6 +176,7 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                         onSelectRussianVoice = viewModel::selectRussianVoice,
                         onRefreshVoices = viewModel::refreshRussianVoices,
                         onTestVoice = { viewModel.speakRussian("Привет! Как дела?", forceSlow = false) },
+                        onDownloadOfflineRussianStt = viewModel::downloadOfflineRussianStt,
                         onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
                         onToggleSlowAudio = viewModel::toggleSlowAudio,
                         onResetProgress = viewModel::resetProgress
@@ -235,6 +236,8 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                         onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
                         onStartListening = { cb -> viewModel.startSpeechRecognition(cb) },
                         onStopListening = viewModel::stopSpeechRecognition,
+                        onCancelListening = viewModel::cancelSpeechRecognition,
+                        onClearAudioMessage = viewModel::clearAudioMessage,
                         onSubmitAnswer = { q, ok -> viewModel.submitQuestionResult(q, ok) },
                         onAdvance = viewModel::advanceSession,
                         onClose = { navController.popBackStack() }

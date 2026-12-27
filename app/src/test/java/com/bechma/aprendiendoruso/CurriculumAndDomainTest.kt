@@ -1,5 +1,6 @@
 package com.bechma.aprendiendoruso
 
+import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
 import com.bechma.aprendiendoruso.data.model.CefrLevel
@@ -229,5 +230,37 @@ class CurriculumAndDomainTest {
         assertTrue(RussianKeyboardDetector.hasRussianLocaleTags(listOf("RU_ru")))
         assertFalse(RussianKeyboardDetector.hasRussianLocaleTags(listOf("es-ES", "en-US", "fr-FR")))
         assertFalse(RussianKeyboardDetector.hasRussianLocaleTags(emptyList()))
+    }
+
+    @Test
+    fun audioEngineResolvesFinalSegmentAndPartialHypothesesAndRussianTags() {
+        assertEquals(
+            listOf("Привет как дела"),
+            RussianAudioEngine.resolveBestHypotheses(
+                finalResults = listOf("Привет как дела"),
+                segmentResults = listOf("ignored"),
+                partialResults = listOf("ignored")
+            )
+        )
+        assertEquals(
+            listOf("Привет Как дела"),
+            RussianAudioEngine.resolveBestHypotheses(
+                finalResults = emptyList(),
+                segmentResults = emptyList(),
+                partialResults = listOf("Привет Как дела")
+            )
+        )
+        assertEquals(
+            listOf("Мама там"),
+            RussianAudioEngine.resolveBestHypotheses(
+                finalResults = listOf("  "),
+                segmentResults = listOf("Мама", "там"),
+                partialResults = listOf("Мама")
+            )
+        )
+        assertTrue(RussianAudioEngine.isRussianTag("ru-RU"))
+        assertTrue(RussianAudioEngine.isRussianTag("ru_RU"))
+        assertTrue(RussianAudioEngine.isRussianTag("ru"))
+        assertFalse(RussianAudioEngine.isRussianTag("es-ES"))
     }
 }

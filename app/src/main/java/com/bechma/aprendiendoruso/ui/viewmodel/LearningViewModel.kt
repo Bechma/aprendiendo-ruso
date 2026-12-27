@@ -106,6 +106,14 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
         audioEngine.stopListening()
     }
 
+    fun cancelSpeechRecognition() {
+        audioEngine.cancelListening()
+    }
+
+    fun downloadOfflineRussianStt() {
+        audioEngine.downloadOfflineRussianSttModel()
+    }
+
     fun clearAudioMessage() {
         audioEngine.clearStatusMessage()
     }

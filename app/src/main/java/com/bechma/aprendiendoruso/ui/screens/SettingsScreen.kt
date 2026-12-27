@@ -447,7 +447,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
 
                     SettingsSwitchRow(
-                        title = "Audio lento por defecto (0.65x)",
+                        title = "Audio lento por defecto (0.5x)",
                         subtitle = "Facilita distinguir sílabas, acento tónico y palatalización.",
                         checked = progress.slowAudioDefault,
                         onCheckedChange = { onToggleSlowAudio() },

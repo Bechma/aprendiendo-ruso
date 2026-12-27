@@ -244,3 +244,39 @@ data class Achievement(
     val unlocked: Boolean,
     val progressLabel: String
 )
+
+/**
+ * Categoría temática de un término lingüístico del glosario interactivo.
+ */
+enum class GlossaryCategory(val labelEs: String) {
+    PHONETICS("Fonética"),
+    ORTHOGRAPHY("Ortografía"),
+    CASES("Casos rusos"),
+    VERBS("Verbos"),
+    GRAMMAR("Gramática"),
+    METHOD("Método de estudio")
+}
+
+/**
+ * Ejemplo ruso escuchable dentro de la ficha emergente de un concepto lingüístico.
+ */
+data class GlossaryExample(
+    val russianStressed: String,
+    val russianPlain: String,
+    val explanationEs: String
+)
+
+/**
+ * Definición pedagógica de un concepto lingüístico o gramatical (ej. iotizadas, palatalización, ákaniye).
+ */
+data class GlossaryTerm(
+    val id: String,
+    val title: String,
+    val category: GlossaryCategory,
+    val shortDefinition: String,
+    val detailedExplanation: String,
+    val spanishAnalogy: String? = null,
+    val examples: List<GlossaryExample> = emptyList(),
+    val relatedTermIds: List<String> = emptyList(),
+    val matchPatterns: List<String>
+)

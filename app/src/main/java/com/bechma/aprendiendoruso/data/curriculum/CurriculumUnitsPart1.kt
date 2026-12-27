@@ -107,7 +107,7 @@ object CurriculumUnitsPart1 {
                     spanish = "allí", partOfSpeech = PartOfSpeech.PARTICLE,
                     exampleRuStressed = "Кот там.", exampleRuPlain = "Кот там.",
                     exampleEs = "El gato está allí.",
-                    grammarNote = "Adverbio de lugar básico del mínimo léxico A1.",
+                    grammarNote = "Adverbio de lugar. Indica una posición alejada (opuesto a 'тут / здесь', aquí).",
                     sourceIds = a1LexRefs
                 ),
                 VocabItem(

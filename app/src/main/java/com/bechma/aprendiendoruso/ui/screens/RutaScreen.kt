@@ -39,12 +39,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.LearningUnit
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.domain.SrsEngine
+import com.bechma.aprendiendoruso.ui.components.GlossaryText
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 
 @Composable
@@ -199,7 +201,7 @@ fun RutaScreen(
                     text = "Ruta de aprendizaje desde cero",
                     style = MaterialTheme.typography.titleLarge
                 )
-                Text(
+                GlossaryText(
                     text = "Basada en el estándar oficial TORFL / ТРКИ (A0 → A2 · los 6 casos rusos), adaptada para hispanohablantes.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -329,7 +331,7 @@ private fun UnitRoadmapCard(
                     color = if (unlocked) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Text(
+                GlossaryText(
                     text = unit.subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -366,7 +368,9 @@ private fun UnitRoadmapCard(
             ) {
                 OutlinedButton(
                     onClick = onOpenUnit,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("study_unit_${unit.id}"),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     shape = RoundedCornerShape(10.dp)
                 ) {

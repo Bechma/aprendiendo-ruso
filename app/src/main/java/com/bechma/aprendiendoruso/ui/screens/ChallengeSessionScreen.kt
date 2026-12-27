@@ -70,6 +70,7 @@ import androidx.core.content.ContextCompat
 import com.bechma.aprendiendoruso.audio.AudioEngineState
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
+import com.bechma.aprendiendoruso.ui.components.GlossaryText
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
@@ -225,7 +226,7 @@ fun ChallengeSessionScreen(
 
             when (question) {
                 is ChallengeQuestion.MultipleChoice -> {
-                    Text(
+                    GlossaryText(
                         text = question.promptEs,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -354,7 +355,7 @@ fun ChallengeSessionScreen(
                         focusRequester.requestFocus()
                     }
 
-                    Text(
+                    GlossaryText(
                         text = question.promptEs,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -383,7 +384,7 @@ fun ChallengeSessionScreen(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer
                         ) {
-                            Text(
+                            GlossaryText(
                                 text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -555,7 +556,7 @@ fun ChallengeSessionScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                             ) {
-                                Text(
+                                GlossaryText(
                                     text = "Consejo fonético: ${question.pronunciationTipEs}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     modifier = Modifier.padding(10.dp)
@@ -719,7 +720,7 @@ fun ChallengeSessionScreen(
                                 color = panelContent
                             )
                         }
-                        Text(
+                        GlossaryText(
                             text = question.explanationEs,
                             style = MaterialTheme.typography.bodyMedium,
                             color = panelContent

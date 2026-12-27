@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -31,24 +33,29 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.GrammarConcept
 import com.bechma.aprendiendoruso.data.model.UserProgress
 import com.bechma.aprendiendoruso.data.model.VocabItem
+import com.bechma.aprendiendoruso.ui.components.GlossaryText
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
+import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +72,8 @@ fun UnitDetailScreen(
         return
     }
     val unlocked = CurriculumRepository.isUnitUnlocked(unit, progress.completedUnitIds)
-    var selectedTab by remember { mutableIntStateOf(0) }
+    val pagerState = rememberPagerState(initialPage = 0, pageCount = { 2 })
+    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
         topBar = {
@@ -122,88 +130,133 @@ fun UnitDetailScreen(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
-            PrimaryTabRow(selectedTabIndex = selectedTab) {
+            PrimaryTabRow(
+                selectedTabIndex = pagerState.currentPage,
+                indicator = {
+                    TabRowDefaults.PrimaryIndicator(
+                        modifier = Modifier.tabIndicatorLayout { measurable, constraints, tabPositions ->
+                            val currentPage = pagerState.currentPage.coerceIn(0, tabPositions.lastIndex)
+                            val offsetFraction = pagerState.currentPageOffsetFraction
+                            val targetPage = when {
+                                offsetFraction > 0f -> (currentPage + 1).coerceAtMost(tabPositions.lastIndex)
+                                offsetFraction < 0f -> (currentPage - 1).coerceAtLeast(0)
+                                else -> currentPage
+                            }
+                            val fraction = abs(offsetFraction).coerceIn(0f, 1f)
+                            val currentPos = tabPositions[currentPage]
+                            val targetPos = tabPositions[targetPage]
+                            val indicatorWidth = lerp(currentPos.contentWidth, targetPos.contentWidth, fraction).roundToPx()
+                            val currentCenter = currentPos.left + currentPos.width / 2
+                            val targetCenter = targetPos.left + targetPos.width / 2
+                            val indicatorLeft = lerp(currentCenter, targetCenter, fraction).roundToPx() - indicatorWidth / 2
+                            val placeable = measurable.measure(
+                                constraints.copy(
+                                    minWidth = indicatorWidth,
+                                    maxWidth = indicatorWidth
+                                )
+                            )
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                placeable.placeRelative(
+                                    x = indicatorLeft,
+                                    y = constraints.maxHeight - placeable.height
+                                )
+                            }
+                        },
+                        width = Dp.Unspecified
+                    )
+                }
+            ) {
                 Tab(
-                    selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    selected = pagerState.currentPage == 0,
+                    onClick = {
+                        coroutineScope.launch { pagerState.animateScrollToPage(0) }
+                    },
                     text = { Text("Teoría y Gramática (${unit.grammarConcepts.size})") }
                 )
                 Tab(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    selected = pagerState.currentPage == 1,
+                    onClick = {
+                        coroutineScope.launch { pagerState.animateScrollToPage(1) }
+                    },
                     text = { Text("Vocabulario (${unit.vocabItems.size})") }
                 )
             }
 
-            if (selectedTab == 0) {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // Objetivos
-                    item {
-                        Card(
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(14.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                Text(
-                                    text = "Qué vas a dominar en esta unidad",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+            HorizontalPager(
+                state = pagerState,
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize()
+            ) { page ->
+                if (page == 0) {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        // Objetivos
+                        item {
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
-                                unit.learningGoals.forEach { goal ->
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                        verticalAlignment = Alignment.Top
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Filled.CheckCircleOutline,
-                                            contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.primary,
-                                            modifier = Modifier
-                                                .padding(top = 2.dp)
-                                                .size(16.dp)
-                                        )
-                                        Text(
-                                            text = goal,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                                        )
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Qué vas a dominar en esta unidad",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    unit.learningGoals.forEach { goal ->
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.CheckCircleOutline,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier
+                                                    .padding(top = 2.dp)
+                                                    .size(16.dp)
+                                            )
+                                            GlossaryText(
+                                                text = goal,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
                                     }
                                 }
                             }
                         }
-                    }
 
-                    items(unit.grammarConcepts, key = { it.id }) { concept ->
-                        GrammarConceptCard(concept = concept)
+                        items(unit.grammarConcepts, key = { it.id }) { concept ->
+                            GrammarConceptCard(concept = concept)
+                        }
                     }
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(unit.vocabItems, key = { it.id }) { item ->
-                        val srsBox = progress.srsItems[item.id]?.box ?: 0
-                        VocabStudyCard(
-                            item = item,
-                            srsBox = srsBox,
-                            hideTranslationsByDefault = progress.hideTranslationsByDefault,
-                            onSpeakNormal = { onSpeakRussian(item.russianPlain, false) },
-                            onSpeakSlow = { onSpeakRussian(item.russianPlain, true) },
-                            onSpeakExample = { onSpeakRussian(item.exampleRuPlain, false) },
-                            onSpeakExampleSlow = { onSpeakRussian(item.exampleRuPlain, true) }
-                        )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(unit.vocabItems, key = { it.id }) { item ->
+                            val srsBox = progress.srsItems[item.id]?.box ?: 0
+                            VocabStudyCard(
+                                item = item,
+                                srsBox = srsBox,
+                                hideTranslationsByDefault = progress.hideTranslationsByDefault,
+                                onSpeakNormal = { onSpeakRussian(item.russianPlain, false) },
+                                onSpeakSlow = { onSpeakRussian(item.russianPlain, true) },
+                                onSpeakExample = { onSpeakRussian(item.exampleRuPlain, false) },
+                                onSpeakExampleSlow = { onSpeakRussian(item.exampleRuPlain, true) }
+                            )
+                        }
                     }
                 }
             }
@@ -224,12 +277,12 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
+            GlossaryText(
                 text = concept.title,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.primary
             )
-            Text(
+            GlossaryText(
                 text = concept.summaryEs,
                 style = MaterialTheme.typography.bodyLarge
             )
@@ -246,7 +299,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     Spacer(Modifier.height(2.dp))
-                    Text(
+                    GlossaryText(
                         text = concept.spanishContrastTip,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
@@ -268,7 +321,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         concept.tableHeaders.forEach { header ->
-                            Text(
+                            GlossaryText(
                                 text = header,
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
@@ -285,7 +338,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                                 .padding(horizontal = 10.dp, vertical = 8.dp),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
+                            GlossaryText(
                                 text = row.label,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
@@ -298,7 +351,7 @@ private fun GrammarConceptCard(concept: GrammarConcept) {
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f)
                             )
-                            Text(
+                            GlossaryText(
                                 text = row.explanation,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -334,6 +387,21 @@ private fun VocabStudyCard(
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            Surface(
+                shape = RoundedCornerShape(8.dp),
+                color = if (srsBox >= 3) semantic.successContainer
+                else MaterialTheme.colorScheme.surfaceVariant
+            ) {
+                Text(
+                    text = "${item.partOfSpeech.labelEs} · SRS $srsBox/5",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (srsBox >= 3) semantic.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                )
+            }
+
             RussianLineWithIcons(
                 russianText = item.russianStressed,
                 subtitle = "${item.ipa} · ${item.transliterationEs}",
@@ -344,21 +412,7 @@ private fun VocabStudyCard(
                 onPlaySlow = onSpeakSlow,
                 russianTextStyle = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
                 russianColor = MaterialTheme.colorScheme.primary,
-                translationTextStyle = MaterialTheme.typography.titleMedium,
-                trailingContent = {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (srsBox >= 3) semantic.successContainer
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ) {
-                        Text(
-                            text = "${item.partOfSpeech.labelEs} · SRS $srsBox/5",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (srsBox >= 3) semantic.onSuccessContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
+                translationTextStyle = MaterialTheme.typography.titleMedium
             )
 
             RussianLineWithIcons(
@@ -372,7 +426,7 @@ private fun VocabStudyCard(
                 russianColor = MaterialTheme.colorScheme.onSurface
             )
 
-            Text(
+            GlossaryText(
                 text = item.grammarNote,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant

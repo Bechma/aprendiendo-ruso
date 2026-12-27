@@ -131,7 +131,6 @@ object OpenDataClient {
             val stressed = convertOpenRussianStress(rawRu)
             val plain = rawRu.replace("'", "")
             val type = w["type"]?.jsonPrimitive?.contentOrNull.orEmpty()
-            val level = w["level"]?.jsonPrimitive?.contentOrNull.orEmpty()
             val rank = w["rank"]?.jsonPrimitive?.intOrNull
             val gender = w["noun"]?.jsonObject?.get("gender")?.jsonPrimitive?.contentOrNull
 
@@ -145,7 +144,6 @@ object OpenDataClient {
                 .ifBlank { "Entrada léxica OpenRussian" }
 
             val metaParts = buildList {
-                if (level.isNotBlank()) add("Nivel $level")
                 if (type.isNotBlank()) {
                     val typeEs = when (type) {
                         "noun" -> if (gender != null) "sustantivo ($gender.)" else "sustantivo"
@@ -212,7 +210,7 @@ object OpenDataClient {
             russianStressed = "Извини́те, где метро́?",
             russianPlain = "Извините, где метро?",
             translation = "Disculpe, ¿dónde está el metro?",
-            metadataLabel = "Paquete inicial · Supervivencia A1",
+            metadataLabel = "Paquete inicial · Frases cotidianas",
             license = "CC BY 2.0 FR",
             sourceUrl = "https://tatoeba.org/es/sentences/search?from=rus&to=spa&query=%D0%BC%D0%B5%D1%82%D1%80%D0%BE"
         ),
@@ -222,7 +220,7 @@ object OpenDataClient {
             russianStressed = "Мне о́чень нра́вится эта кни́га.",
             russianPlain = "Мне очень нравится эта книга.",
             translation = "Me gusta mucho este libro.",
-            metadataLabel = "Paquete inicial · Caso Dativo A2",
+            metadataLabel = "Paquete inicial · Caso Dativo",
             license = "CC BY 2.0 FR",
             sourceUrl = "https://tatoeba.org/es/sentences/search?from=rus&to=spa&query=%D0%BD%D1%80%D0%B0%D0%B2%D0%B8%D1%82%D1%81%D1%8F"
         ),
@@ -232,7 +230,7 @@ object OpenDataClient {
             russianStressed = "до́ма",
             russianPlain = "дома",
             translation = "en casa (adverbio)",
-            metadataLabel = "Nivel A1 · adverbio · Frecuencia #261",
+            metadataLabel = "adverbio · Frecuencia #261",
             license = "CC BY-SA (OpenRussian)",
             sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%B0",
             exampleSentenceRu = "Сего́дня ве́чером я бу́ду до́ма.",
@@ -244,7 +242,7 @@ object OpenDataClient {
             russianStressed = "домо́й",
             russianPlain = "домой",
             translation = "hacia casa (dirección)",
-            metadataLabel = "Nivel A1 · adverbio · Frecuencia #294",
+            metadataLabel = "adverbio · Frecuencia #294",
             license = "CC BY-SA (OpenRussian)",
             sourceUrl = "https://en.openrussian.org/ru/%D0%B4%D0%BE%D0%BC%D0%BE%D0%B9",
             exampleSentenceRu = "По́сле рабо́ты я иду́ домо́й.",
@@ -256,7 +254,7 @@ object OpenDataClient {
             russianStressed = "путеше́ствовать",
             russianPlain = "путешествовать",
             translation = "viajar",
-            metadataLabel = "Nivel A2 · verbo · Vocabulario de viaje",
+            metadataLabel = "verbo · Vocabulario de viaje",
             license = "CC BY-SA (OpenRussian)",
             sourceUrl = "https://en.openrussian.org/ru/%D0%BF%D1%83%D1%82%D0%B5%D1%88%D0%B5%D1%81%D1%82%D0%B2%D0%BE%D0%B2%D0%B0%D1%82%D1%8C",
             exampleSentenceRu = "Я о́чень люблю́ путеше́ствовать на по́езде.",

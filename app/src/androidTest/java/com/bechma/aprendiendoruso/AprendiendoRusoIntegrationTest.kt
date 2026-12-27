@@ -22,6 +22,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -306,9 +308,9 @@ class AprendiendoRusoIntegrationTest {
         assertEquals(0, composeRule.onAllNodesWithText("mamá").fetchSemanticsNodes().size)
         assertEquals(0, composeRule.onAllNodesWithText("Mamá está allí.").fetchSemanticsNodes().size)
 
-        // Iconos de escucha 1x, 0.65x y traducción presentes
+        // Iconos de escucha 1x, 0.5x y traducción presentes
         assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar 1x").fetchSemanticsNodes().isNotEmpty())
-        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.65x").fetchSemanticsNodes().isNotEmpty())
+        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.5x").fetchSemanticsNodes().isNotEmpty())
 
         // Pulsar el icono de traducción de la palabra (1º) y de la frase (2º)
         composeRule.onAllNodesWithContentDescription("Mostrar traducción")[0].performClick()
@@ -574,5 +576,38 @@ class AprendiendoRusoIntegrationTest {
         assertEquals(true, RussianKeyboardDetector.lastDetectionResult)
         assertEquals(0, RussianKeyboardDetector.lastWarningShownCount)
         assertNull(RussianKeyboardDetector.lastWarningMessage)
+    }
+
+    @Test
+    fun glossaryUnderlinedTermsOpenInformativePopupAndNavigateRelatedConcepts() {
+        // Desplazar en Ruta hasta la Unidad 3 (Alfabeto III: Cirílico Completo) y pulsar su botón "Estudiar"
+        composeRule.onAllNodes(hasScrollAction()).onFirst()
+            .performScrollToNode(hasTestTag("study_unit_u3_cyrillic_complete"))
+        composeRule.onNodeWithTag("study_unit_u3_cyrillic_complete")
+            .assertIsDisplayed()
+            .performClick()
+
+        // El concepto de vocales iotizadas debe mostrarse con enlace interactivo
+        composeRule.onNodeWithText("Parejas de vocales: duras vs. suaves (iotizadas)")
+            .assertIsDisplayed()
+            .performFirstLinkClick()
+
+        // Se abre el pop-up informativo con la definición de "Vocales iotizadas"
+        composeRule.onNodeWithTag("glossary_dialog").assertIsDisplayed()
+        composeRule.onNodeWithText("Vocales iotizadas").assertIsDisplayed()
+        composeRule.onNodeWithText("Comparación con el español").assertIsDisplayed()
+
+        // Desplazar dentro del pop-up y navegar al concepto relacionado "Palatalización"
+        composeRule.onNodeWithText("Palatalización")
+            .performScrollTo()
+            .performClick()
+        composeRule.onNodeWithText("Palatalización (consonante blanda)").assertIsDisplayed()
+
+        // Volver al concepto anterior y cerrar con "Entendido"
+        composeRule.onNodeWithContentDescription("Concepto anterior").performClick()
+        composeRule.onNodeWithText("Vocales iotizadas").assertIsDisplayed()
+
+        composeRule.onNodeWithText("Entendido").performClick()
+        assertEquals(0, composeRule.onAllNodesWithText("Entendido").fetchSemanticsNodes().size)
     }
 }

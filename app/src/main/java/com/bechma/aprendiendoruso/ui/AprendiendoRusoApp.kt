@@ -1,6 +1,16 @@
 package com.bechma.aprendiendoruso.ui
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Abc
@@ -18,12 +28,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -32,7 +46,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.bechma.aprendiendoruso.data.model.AppThemeMode
 import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.data.model.GlossaryTerm
+import com.bechma.aprendiendoruso.ui.components.GlossaryTermDialog
 import com.bechma.aprendiendoruso.ui.components.LocalActiveAudioKey
+import com.bechma.aprendiendoruso.ui.components.LocalOpenGlossaryTerm
 import com.bechma.aprendiendoruso.ui.screens.AlphabetScreen
 import com.bechma.aprendiendoruso.ui.screens.ArenaScreen
 import com.bechma.aprendiendoruso.ui.screens.ChallengeSessionScreen
@@ -44,6 +61,12 @@ import com.bechma.aprendiendoruso.ui.screens.SettingsScreen
 import com.bechma.aprendiendoruso.ui.screens.UnitDetailScreen
 import com.bechma.aprendiendoruso.ui.theme.AprendiendoRusoTheme
 import com.bechma.aprendiendoruso.ui.viewmodel.LearningViewModel
+
+private const val ROUTE_MAIN = "main"
+private val AndroidNavEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+private const val NAV_ENTER_DURATION_MS = 300
+private const val NAV_POP_DURATION_MS = 260
+private const val TAB_FADE_DURATION_MS = 160
 
 private sealed class MainTab(val route: String, val label: String, val icon: ImageVector) {
     data object Ruta : MainTab("ruta", "Ruta", Icons.Filled.Explore)
@@ -75,113 +98,167 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
         AppThemeMode.DARK -> true
     }
 
-    AprendiendoRusoTheme(darkTheme = isDark) {
-        CompositionLocalProvider(LocalActiveAudioKey provides audioState.activePlaybackKey) {
-            val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val currentDestination = navBackStackEntry?.destination
-        val isTopLevel = mainTabs.any { tab ->
-            currentDestination?.hierarchy?.any { it.route == tab.route } == true
-        }
+    val tabStateHolder = rememberSaveableStateHolder()
+    var selectedTabRoute by rememberSaveable { mutableStateOf(MainTab.Ruta.route) }
+    val glossaryHistory = remember { mutableStateListOf<GlossaryTerm>() }
 
-        Scaffold(
-            topBar = {
-                if (isTopLevel) {
-                    CenterAlignedTopAppBar(
-                        title = {
-                            Text(
-                                text = "Aprendiendo Ruso · Ру́сский",
-                                style = MaterialTheme.typography.titleLarge,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    )
-                }
-            },
-            bottomBar = {
-                if (isTopLevel) {
-                    NavigationBar {
-                        mainTabs.forEach { tab ->
-                            val selected = currentDestination?.hierarchy?.any { it.route == tab.route } == true
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    navController.navigate(tab.route) {
-                                        popUpTo(navController.graph.findStartDestination().id) {
-                                            saveState = true
-                                        }
-                                        launchSingleTop = true
-                                        restoreState = true
-                                    }
-                                },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) }
-                            )
-                        }
-                    }
-                }
+    AprendiendoRusoTheme(darkTheme = isDark) {
+        CompositionLocalProvider(
+            LocalActiveAudioKey provides audioState.activePlaybackKey,
+            LocalOpenGlossaryTerm provides { term ->
+                glossaryHistory.clear()
+                glossaryHistory.add(term)
             }
-        ) { innerPadding ->
+        ) {
+            val navBackStackEntry by navController.currentBackStackEntryAsState()
+            val isOnMain = navBackStackEntry?.destination?.route == ROUTE_MAIN
+
+            BackHandler(enabled = isOnMain && selectedTabRoute != MainTab.Ruta.route) {
+                selectedTabRoute = MainTab.Ruta.route
+            }
+
             NavHost(
                 navController = navController,
-                startDestination = MainTab.Ruta.route,
-                modifier = if (isTopLevel) Modifier.padding(innerPadding) else Modifier
+                startDestination = ROUTE_MAIN,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+                enterTransition = {
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> fullWidth },
+                        animationSpec = tween(durationMillis = NAV_ENTER_DURATION_MS, easing = AndroidNavEasing)
+                    )
+                },
+                exitTransition = {
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> -fullWidth / 4 },
+                        animationSpec = tween(durationMillis = NAV_ENTER_DURATION_MS, easing = AndroidNavEasing)
+                    ) + fadeOut(
+                        animationSpec = tween(durationMillis = NAV_ENTER_DURATION_MS, easing = AndroidNavEasing),
+                        targetAlpha = 0.88f
+                    )
+                },
+                popEnterTransition = {
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> -fullWidth / 4 },
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing)
+                    ) + fadeIn(
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing),
+                        initialAlpha = 0.88f
+                    )
+                },
+                popExitTransition = {
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> fullWidth },
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing)
+                    )
+                },
+                predictivePopEnterTransition = { _ ->
+                    slideInHorizontally(
+                        initialOffsetX = { fullWidth -> -fullWidth / 4 },
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing)
+                    ) + fadeIn(
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing),
+                        initialAlpha = 0.88f
+                    )
+                },
+                predictivePopExitTransition = { _ ->
+                    slideOutHorizontally(
+                        targetOffsetX = { fullWidth -> fullWidth },
+                        animationSpec = tween(durationMillis = NAV_POP_DURATION_MS, easing = AndroidNavEasing)
+                    )
+                }
             ) {
-                composable(MainTab.Ruta.route) {
-                    RutaScreen(
-                        progress = progress,
-                        onOpenUnit = { unitId -> navController.navigate("unit/$unitId") },
-                        onPlayUnit = { unitId ->
-                            viewModel.startUnitSession(unitId)
-                            navController.navigate("session")
+                composable(ROUTE_MAIN) {
+                    Scaffold(
+                        topBar = {
+                            CenterAlignedTopAppBar(
+                                title = {
+                                    Text(
+                                        text = "Aprendiendo Ruso · Ру́сский",
+                                        style = MaterialTheme.typography.titleLarge,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            )
                         },
-                        onStartDailyChallenge = {
-                            viewModel.startDailyChallenge()
-                            navController.navigate("session")
-                        }
-                    )
-                }
-
-                composable(MainTab.Alphabet.route) {
-                    AlphabetScreen(
-                        hideTranslationsByDefault = progress.hideTranslationsByDefault,
-                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
-                    )
-                }
-
-                composable(MainTab.Arena.route) {
-                    ArenaScreen(
-                        onLaunchDailyChallenge = {
-                            viewModel.startDailyChallenge()
-                            navController.navigate("session")
-                        },
-                        onLaunchArenaMode = { mode ->
-                            if (mode == ChallengeType.MEMORY_MATCH) {
-                                viewModel.startMemoryGame(null)
-                                navController.navigate("memory")
-                            } else {
-                                viewModel.startArenaMode(mode)
-                                navController.navigate("session")
+                        bottomBar = {
+                            NavigationBar {
+                                mainTabs.forEach { tab ->
+                                    val selected = selectedTabRoute == tab.route
+                                    NavigationBarItem(
+                                        selected = selected,
+                                        onClick = { selectedTabRoute = tab.route },
+                                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                        label = { Text(tab.label) }
+                                    )
+                                }
                             }
                         }
-                    )
-                }
+                    ) { innerPadding ->
+                        Crossfade(
+                            targetState = selectedTabRoute,
+                            animationSpec = tween(durationMillis = TAB_FADE_DURATION_MS),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(innerPadding),
+                            label = "mainTabCrossfade"
+                        ) { tabRoute ->
+                            tabStateHolder.SaveableStateProvider(key = tabRoute) {
+                                when (tabRoute) {
+                                    MainTab.Ruta.route -> RutaScreen(
+                                        progress = progress,
+                                        onOpenUnit = { unitId -> navController.navigate("unit/$unitId") },
+                                        onPlayUnit = { unitId ->
+                                            viewModel.startUnitSession(unitId)
+                                            navController.navigate("session")
+                                        },
+                                        onStartDailyChallenge = {
+                                            viewModel.startDailyChallenge()
+                                            navController.navigate("session")
+                                        }
+                                    )
 
-                composable(MainTab.Settings.route) {
-                    SettingsScreen(
-                        progress = progress,
-                        audioState = audioState,
-                        onOpenProgress = { navController.navigate("progress") },
-                        onOpenReferences = { navController.navigate("references") },
-                        onSelectThemeMode = viewModel::setThemeMode,
-                        onSelectRussianVoice = viewModel::selectRussianVoice,
-                        onPreviewRussianVoice = viewModel::previewRussianVoice,
-                        onRefreshVoices = viewModel::refreshRussianVoices,
-                        onDownloadOfflineRussianStt = viewModel::downloadOfflineRussianStt,
-                        onSetPreferCloudStt = viewModel::setPreferCloudStt,
-                        onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
-                        onToggleSlowAudio = viewModel::toggleSlowAudio,
-                        onResetProgress = viewModel::resetProgress
-                    )
+                                    MainTab.Alphabet.route -> AlphabetScreen(
+                                        hideTranslationsByDefault = progress.hideTranslationsByDefault,
+                                        onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) }
+                                    )
+
+                                    MainTab.Arena.route -> ArenaScreen(
+                                        onLaunchDailyChallenge = {
+                                            viewModel.startDailyChallenge()
+                                            navController.navigate("session")
+                                        },
+                                        onLaunchArenaMode = { mode ->
+                                            if (mode == ChallengeType.MEMORY_MATCH) {
+                                                viewModel.startMemoryGame(null)
+                                                navController.navigate("memory")
+                                            } else {
+                                                viewModel.startArenaMode(mode)
+                                                navController.navigate("session")
+                                            }
+                                        }
+                                    )
+
+                                    MainTab.Settings.route -> SettingsScreen(
+                                        progress = progress,
+                                        audioState = audioState,
+                                        onOpenProgress = { navController.navigate("progress") },
+                                        onOpenReferences = { navController.navigate("references") },
+                                        onSelectThemeMode = viewModel::setThemeMode,
+                                        onSelectRussianVoice = viewModel::selectRussianVoice,
+                                        onPreviewRussianVoice = viewModel::previewRussianVoice,
+                                        onRefreshVoices = viewModel::refreshRussianVoices,
+                                        onDownloadOfflineRussianStt = viewModel::downloadOfflineRussianStt,
+                                        onSetPreferCloudStt = viewModel::setPreferCloudStt,
+                                        onToggleHideTranslations = viewModel::toggleHideTranslationsByDefault,
+                                        onToggleSlowAudio = viewModel::toggleSlowAudio,
+                                        onResetProgress = viewModel::resetProgress
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
 
                 composable("references") {
@@ -255,7 +332,25 @@ fun AprendiendoRusoApp(viewModel: LearningViewModel = viewModel()) {
                     )
                 }
             }
-        }
+
+            glossaryHistory.lastOrNull()?.let { activeTerm ->
+                GlossaryTermDialog(
+                    term = activeTerm,
+                    canGoBack = glossaryHistory.size > 1,
+                    onBack = {
+                        if (glossaryHistory.size > 1) {
+                            glossaryHistory.removeAt(glossaryHistory.lastIndex)
+                        }
+                    },
+                    onSelectRelatedTerm = { nextTerm ->
+                        if (glossaryHistory.lastOrNull()?.id != nextTerm.id) {
+                            glossaryHistory.add(nextTerm)
+                        }
+                    },
+                    onSpeakRussian = { text, slow -> viewModel.speakRussian(text, forceSlow = slow) },
+                    onDismiss = { glossaryHistory.clear() }
+                )
+            }
         }
     }
 }

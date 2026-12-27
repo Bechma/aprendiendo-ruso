@@ -86,14 +86,14 @@ private val arenaGames = listOf(
     ArenaGameTile(
         mode = ChallengeType.LISTENING_CHOICE,
         title = "Entrenamiento Auditivo",
-        description = "Identifica palabras rusas solo por oído (modo normal y lento 0.65x) sin ver el texto.",
+        description = "Identifica palabras rusas solo por oído (modo normal y lento 0.5x) sin ver el texto.",
         icon = Icons.Filled.Headphones,
         badge = "Oído"
     ),
     ArenaGameTile(
         mode = ChallengeType.TRANSLATION_CHOICE,
         title = "Sprint de Vocabulario",
-        description = "Ronda ágil de vocabulario esencial A0–A1+ desbloqueado en tu ruta.",
+        description = "Ronda ágil del vocabulario desbloqueado en tu ruta.",
         icon = Icons.Filled.Translate,
         badge = "Léxico"
     )

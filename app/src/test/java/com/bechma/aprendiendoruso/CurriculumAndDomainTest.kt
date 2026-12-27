@@ -2,6 +2,7 @@ package com.bechma.aprendiendoruso
 
 import com.bechma.aprendiendoruso.audio.RussianAudioEngine
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
+import com.bechma.aprendiendoruso.data.curriculum.LinguisticGlossary
 import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
 import com.bechma.aprendiendoruso.data.model.CefrLevel
 import com.bechma.aprendiendoruso.data.model.ChallengeType
@@ -212,7 +213,8 @@ class CurriculumAndDomainTest {
         assertEquals(1, openRussianEntries.size)
         assertEquals("говори\u0301ть", openRussianEntries.first().russianStressed)
         assertEquals("говорить", openRussianEntries.first().russianPlain)
-        assertTrue(openRussianEntries.first().metadataLabel.contains("A1"))
+        assertTrue(openRussianEntries.first().metadataLabel.contains("verbo"))
+        assertFalse(openRussianEntries.first().metadataLabel.contains("A1"))
         assertEquals("Он хорошо\u0301 говори\u0301т по-ру\u0301сски.", openRussianEntries.first().exampleSentenceRu)
         assertEquals("He speaks Russian well.", openRussianEntries.first().exampleSentenceTranslation)
 
@@ -329,5 +331,39 @@ class CurriculumAndDomainTest {
                 isOffline = true
             )
         )
+    }
+
+    @Test
+    fun linguisticGlossaryMatchesKeyConceptsWithoutFalsePositives() {
+        assertTrue(LinguisticGlossary.terms.size >= 30)
+        val ids = LinguisticGlossary.terms.map { it.id }
+        assertEquals("IDs duplicados en LinguisticGlossary", ids.size, ids.toSet().size)
+
+        LinguisticGlossary.terms.forEach { term ->
+            assertTrue(term.title.isNotBlank())
+            assertTrue(term.shortDefinition.isNotBlank())
+            assertTrue(term.detailedExplanation.isNotBlank())
+            assertTrue("Sin patrones en ${term.id}", term.matchPatterns.isNotEmpty())
+            term.relatedTermIds.forEach { relId ->
+                assertNotNull("relatedTermId inexistente '$relId' en ${term.id}", LinguisticGlossary.getById(relId))
+            }
+        }
+
+        // Prioriza coincidencia más larga ("vocales iotizadas" sobre "iotizadas")
+        val unit3Goal = "Distinguir vocales duras de vocales iotizadas y versión blanda (palatalizada)."
+        val matches = LinguisticGlossary.findMatches(unit3Goal)
+        assertEquals(2, matches.size)
+        assertEquals("iotized_vowels", matches[0].term.id)
+        assertEquals("vocales iotizadas", unit3Goal.substring(matches[0].start, matches[0].end))
+        assertEquals("palatalization", matches[1].term.id)
+        assertEquals("palatalizada", unit3Goal.substring(matches[1].start, matches[1].end))
+
+        // Insensible a mayúsculas/minúsculas con acentos Unicode y cirílico
+        val unicodeSample = "Ákaniye, ÍKANIYE, entonación ascendente (ИК-3) y Caso Genitivo."
+        val unicodeIds = LinguisticGlossary.findMatches(unicodeSample).map { it.term.id }
+        assertEquals(listOf("akanye", "ikanye", "ik3_intonation", "genitive_case"), unicodeIds)
+
+        // Protección por límites de palabra Unicode: no falsos positivos dentro de otras palabras
+        assertTrue(LinguisticGlossary.findMatches("El origen dirige la palabra normal.").isEmpty())
     }
 }

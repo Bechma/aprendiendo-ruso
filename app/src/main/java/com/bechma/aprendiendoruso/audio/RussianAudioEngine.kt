@@ -69,7 +69,7 @@ data class AudioEngineState(
 
 /**
  * Controlador de audio nativo Android para ruso (ru-RU):
- * - TextToSpeech con modo normal (0.98x), modo lento (0.65x) y selección de voz rusa.
+ * - TextToSpeech con modo normal (0.98x), modo lento (0.5x) y selección de voz rusa.
  * - SpeechRecognizer para retos de pronunciación hablando en voz alta (con captura de resultados
  *   parciales/segmentados y soporte para consulta/descarga de modelo offline ru-RU en Android 13+).
  */
@@ -457,7 +457,7 @@ class RussianAudioEngine(private val context: Context) {
         val key = playbackKey(cleanText, slow)
         currentUtteranceId = utteranceId
         _state.value = _state.value.copy(activePlaybackKey = key)
-        engine.setSpeechRate(if (slow) 0.65f else 0.98f)
+        engine.setSpeechRate(if (slow) 0.5f else 0.98f)
         val result = engine.speak(cleanText, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
         if (result != TextToSpeech.SUCCESS) {
             _state.value = _state.value.copy(
@@ -530,7 +530,7 @@ class RussianAudioEngine(private val context: Context) {
             }
         }
         engine.setOnUtteranceProgressListener(previousListener)
-        engine.setSpeechRate(if (slow) 0.65f else 0.98f)
+        engine.setSpeechRate(if (slow) 0.5f else 0.98f)
         val callResult = engine.synthesizeToFile(cleanText, Bundle(), outputFile, utteranceId)
         if (callResult != TextToSpeech.SUCCESS) {
             onComplete(false)

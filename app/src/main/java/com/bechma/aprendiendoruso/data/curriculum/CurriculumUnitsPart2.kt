@@ -716,7 +716,7 @@ object CurriculumUnitsPart2 {
                     correctAnswer = "вре́мени",
                     acceptedAnswers = listOf("времени"),
                     distractors = listOf("вре́мя", "вре́ме", "вре́мю"),
-                    explanationEs = "'Вре́мя' tiene un genitivo irregular imprescindible en A1: вре́мени.",
+                    explanationEs = "'Вре́мя' tiene un genitivo irregular muy frecuente: вре́мени.",
                     audioPhraseRu = "У меня нет времени.",
                     sourceIds = a1GramRefs
                 ),

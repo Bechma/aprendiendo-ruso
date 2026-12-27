@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.model.CyrillicGroup
 import com.bechma.aprendiendoruso.data.model.CyrillicLetter
+import com.bechma.aprendiendoruso.ui.components.GlossaryText
 import com.bechma.aprendiendoruso.ui.components.RussianAudioControls
 import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
@@ -80,7 +81,7 @@ fun AlphabetScreen(
                     text = "Laboratorio Cirílico (33 letras)",
                     style = MaterialTheme.typography.headlineMedium
                 )
-                Text(
+                GlossaryText(
                     text = "Pulsa cualquier letra para escuchar su sonido, ver su transcripción AFI y practicar escritura.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -177,7 +178,7 @@ fun AlphabetScreen(
         } else {
             selectedGroup?.let { group ->
                 item {
-                    Text(
+                    GlossaryText(
                         text = group.descriptionEs,
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary
@@ -262,7 +263,7 @@ private fun SelectedLetterSpotlightCard(
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
-                        Text(
+                        GlossaryText(
                             text = "AFI: ${letter.ipa}",
                             style = MaterialTheme.typography.titleMedium
                         )
@@ -275,7 +276,7 @@ private fun SelectedLetterSpotlightCard(
                 }
             }
 
-            Text(
+            GlossaryText(
                 text = "Aproximación en español: ${letter.spanishApproximation}",
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Medium
@@ -285,7 +286,7 @@ private fun SelectedLetterSpotlightCard(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             ) {
-                Text(
+                GlossaryText(
                     text = "Consejo: ${letter.spanishSpeakerTip}",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(10.dp)

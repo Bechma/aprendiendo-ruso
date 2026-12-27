@@ -29,13 +29,13 @@ import androidx.compose.material.icons.filled.SlowMotionVideo
 import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -65,7 +65,7 @@ val LocalActiveAudioKey = compositionLocalOf<String?> { null }
 
 /**
  * Línea de texto en ruso con iconos puros (sin fondo ni borde) siempre a la izquierda:
- * [Escuchar 1x] [Escuchar 0.65x] [Traducir] casi pegados.
+ * [Escuchar 1x] [Escuchar 0.5x] [Traducir] casi pegados.
  * Al pulsar el icono de traducción se revela u oculta el texto en español debajo.
  */
 @Composable
@@ -87,8 +87,10 @@ fun RussianLineWithIcons(
         mutableStateOf(!hideTranslationByDefault)
     }
     val activeAudioKey = LocalActiveAudioKey.current
-    val isNormalPlaying = activeAudioKey == RussianAudioEngine.playbackKey(russianText, slow = false)
-    val isSlowPlaying = activeAudioKey == RussianAudioEngine.playbackKey(russianText, slow = true)
+    val normalAudioKey = remember(russianText) { RussianAudioEngine.playbackKey(russianText, slow = false) }
+    val slowAudioKey = remember(russianText) { RussianAudioEngine.playbackKey(russianText, slow = true) }
+    val isNormalPlaying = activeAudioKey == normalAudioKey
+    val isSlowPlaying = activeAudioKey == slowAudioKey
 
     val normalScale by animateFloatAsState(if (isNormalPlaying) 1.18f else 1f, label = "normalScale")
     val slowScale by animateFloatAsState(if (isSlowPlaying) 1.18f else 1f, label = "slowScale")
@@ -138,7 +140,7 @@ fun RussianLineWithIcons(
             ) {
                 Icon(
                     imageVector = Icons.Filled.SlowMotionVideo,
-                    contentDescription = "Escuchar despacio 0.65x",
+                    contentDescription = "Escuchar despacio 0.5x",
                     tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
@@ -200,7 +202,7 @@ fun RussianLineWithIcons(
 }
 
 /**
- * Controles compactos para reproducir audio ruso a velocidad normal o lenta (0.65x).
+ * Controles compactos solo con iconos para reproducir audio ruso a velocidad normal o lenta (0.5x).
  */
 @Composable
 fun RussianAudioControls(
@@ -209,38 +211,34 @@ fun RussianAudioControls(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
+    val iconSize = if (compact) 20.dp else 22.dp
+    val buttonSize = if (compact) 40.dp else 44.dp
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        FilledTonalButton(
+        FilledTonalIconButton(
             onClick = onPlayNormal,
-            contentPadding = if (compact) PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-            else PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            modifier = Modifier.size(buttonSize),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                 contentDescription = "Escuchar en ruso",
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(iconSize)
             )
-            Spacer(Modifier.width(6.dp))
-            Text(if (compact) "Oír" else "Escuchar", style = MaterialTheme.typography.labelLarge)
         }
-        OutlinedButton(
+        OutlinedIconButton(
             onClick = onPlaySlow,
-            contentPadding = if (compact) PaddingValues(horizontal = 10.dp, vertical = 6.dp)
-            else PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+            modifier = Modifier.size(buttonSize),
             shape = RoundedCornerShape(12.dp)
         ) {
             Icon(
                 imageVector = Icons.Filled.SlowMotionVideo,
-                contentDescription = "Escuchar despacio",
-                modifier = Modifier.size(18.dp)
+                contentDescription = "Escuchar despacio 0.5x",
+                modifier = Modifier.size(iconSize)
             )
-            Spacer(Modifier.width(4.dp))
-            Text("0.65x", style = MaterialTheme.typography.labelMedium)
         }
     }
 }

@@ -87,6 +87,7 @@ fun SettingsScreen(
     onSetPreferCloudStt: (Boolean) -> Unit = {},
     onToggleHideTranslations: () -> Unit,
     onToggleSlowAudio: () -> Unit,
+    onToggleHideXpGain: () -> Unit = {},
     onResetProgress: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -95,11 +96,20 @@ fun SettingsScreen(
     val rank = remember(progress.totalXp) { SrsEngine.calculateRank(progress.totalXp) }
     var showResetDialog by remember { mutableStateOf(false) }
 
-    // Actualizar voces TTS y estado del paquete STT offline al volver de Ajustes del sistema
+    // Actualizar voces TTS y estado del paquete STT offline solo al volver desde otra Activity (p. ej. Ajustes del sistema),
+    // evitando disparar llamadas Binder IPC síncronas al entrar en la pestaña Ajustes.
     DisposableEffect(lifecycleOwner) {
+        var pausedSinceAttach = false
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                onRefreshVoices()
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> pausedSinceAttach = true
+                Lifecycle.Event.ON_RESUME -> {
+                    if (pausedSinceAttach) {
+                        pausedSinceAttach = false
+                        onRefreshVoices()
+                    }
+                }
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -131,7 +141,7 @@ fun SettingsScreen(
                 SettingsNavigationCard(
                     icon = Icons.Filled.BarChart,
                     title = "Progreso y Logros",
-                    subtitle = "Nivel ${rank.levelNumber} · ${progress.totalXp} XP · Racha ${progress.streakDays} d · Cajas SRS",
+                    subtitle = "Nivel ${rank.levelNumber} · ${progress.totalXp} XP · Racha ${progress.streakDays} d",
                     onClick = onOpenProgress
                 )
                 SettingsNavigationCard(
@@ -448,10 +458,20 @@ fun SettingsScreen(
 
                     SettingsSwitchRow(
                         title = "Audio lento por defecto (0.5x)",
-                        subtitle = "Facilita distinguir sílabas, acento tónico y palatalización.",
+                        subtitle = "Reproduce el audio a 0.5x al pulsar el altavoz y oculta el botón adicional de velocidad lenta.",
                         checked = progress.slowAudioDefault,
                         onCheckedChange = { onToggleSlowAudio() },
                         switchTestTag = "switch_slow_audio"
+                    )
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+                    SettingsSwitchRow(
+                        title = "Ocultar ganancia de experiencia (XP)",
+                        subtitle = "Oculta los puntos +XP al completar retos y en el resumen de sesión.",
+                        checked = progress.hideXpGain,
+                        onCheckedChange = { onToggleHideXpGain() },
+                        switchTestTag = "switch_hide_xp_gain"
                     )
                 }
             }

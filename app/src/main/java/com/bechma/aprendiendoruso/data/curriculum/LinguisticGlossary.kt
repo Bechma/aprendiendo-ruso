@@ -3,6 +3,7 @@ package com.bechma.aprendiendoruso.data.curriculum
 import com.bechma.aprendiendoruso.data.model.GlossaryCategory
 import com.bechma.aprendiendoruso.data.model.GlossaryExample
 import com.bechma.aprendiendoruso.data.model.GlossaryTerm
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Coincidencia de un término del glosario dentro de un texto educativo.
@@ -776,6 +777,7 @@ object LinguisticGlossary {
     // Mapa en minúsculas (Unicode) -> GlossaryTerm, priorizando patrones más largos primero.
     private val normalizedPatternToTerm: Map<String, GlossaryTerm>
     private val matcherRegex: Regex
+    private val matchCache = ConcurrentHashMap<String, List<GlossaryMatch>>()
 
     init {
         val patternPairs = terms
@@ -809,13 +811,15 @@ object LinguisticGlossary {
      */
     fun findMatches(text: String): List<GlossaryMatch> {
         if (text.isBlank()) return emptyList()
-        return matcherRegex.findAll(text).mapNotNull { result ->
-            val term = normalizedPatternToTerm[result.value.lowercase()] ?: return@mapNotNull null
-            GlossaryMatch(
-                start = result.range.first,
-                end = result.range.last + 1,
-                term = term
-            )
-        }.toList()
+        return matchCache.computeIfAbsent(text) { key ->
+            matcherRegex.findAll(key).mapNotNull { result ->
+                val term = normalizedPatternToTerm[result.value.lowercase()] ?: return@mapNotNull null
+                GlossaryMatch(
+                    start = result.range.first,
+                    end = result.range.last + 1,
+                    term = term
+                )
+            }.toList()
+        }
     }
 }

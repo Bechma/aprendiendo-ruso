@@ -5,7 +5,10 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -19,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +34,8 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,12 +65,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bechma.aprendiendoruso.audio.AudioEngineState
@@ -83,6 +94,7 @@ fun ChallengeSessionScreen(
     session: ActiveSessionState?,
     audioState: AudioEngineState,
     hideTranslationsByDefault: Boolean,
+    hideXpGain: Boolean = true,
     onSpeakRussian: (String, Boolean) -> Unit,
     onStartListening: ((List<String>) -> Unit) -> Unit,
     onStopListening: () -> Unit,
@@ -98,7 +110,7 @@ fun ChallengeSessionScreen(
     }
 
     if (session.isCompleted) {
-        SessionSummaryScreen(session = session, onDone = onClose)
+        SessionSummaryScreen(session = session, hideXpGain = hideXpGain, onDone = onClose)
         return
     }
 
@@ -111,6 +123,10 @@ fun ChallengeSessionScreen(
     var wasCorrect by remember(question.id) { mutableStateOf(false) }
     var selectedOption by remember(question.id) { mutableStateOf<String?>(null) }
     var feedbackBannerText by remember(question.id) { mutableStateOf<String?>(null) }
+    var feedbackDetailNote by remember(question.id) { mutableStateOf<String?>(null) }
+    var feedbackTranslationRevealed by remember(question.id, hideTranslationsByDefault) {
+        mutableStateOf(!hideTranslationsByDefault)
+    }
 
     // Estado para escritura
     var typedText by remember(question.id) { mutableStateOf("") }
@@ -135,10 +151,11 @@ fun ChallengeSessionScreen(
                 if (result.isMatch && !answered) {
                     answered = true
                     wasCorrect = true
-                    feedbackBannerText = "¡Gran pronunciación! Coincidencia del ${result.similarityPercent}%."
+                    feedbackBannerText = null
+                    feedbackDetailNote = "Coincidencia del ${result.similarityPercent}%."
                     onSubmitAnswer(question, true)
                 } else {
-                    feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» (${result.similarityPercent}%). Inténtalo otra vez o autoevalúate."
+                    feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» · ${result.similarityPercent}%. Inténtalo otra vez o autoevalúate."
                 }
             }
         }
@@ -165,7 +182,7 @@ fun ChallengeSessionScreen(
             onSpeakRussian(question.audioTextRu, false)
         } else if (question is ChallengeQuestion.CyrillicWriting && !warnedMissingKeyboard) {
             warnedMissingKeyboard = true
-            RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
+            RussianKeyboardDetector.warnIfMissingRussianKeyboardAsync(context)
         }
     }
 
@@ -309,8 +326,9 @@ fun ChallengeSessionScreen(
                                         selectedOption = option
                                         answered = true
                                         wasCorrect = ok
-                                        feedbackBannerText = if (ok) "¡Correcto! +12 XP"
+                                        feedbackBannerText = if (ok) null
                                         else "Respuesta correcta: ${question.correctOption}"
+                                        feedbackDetailNote = null
                                         onSubmitAnswer(question, ok)
                                     }
                                 },
@@ -342,11 +360,12 @@ fun ChallengeSessionScreen(
                         )
                         answered = true
                         wasCorrect = eval.isMatch
-                        feedbackBannerText = when {
-                            eval.isMatch && eval.usedYoFallback ->
-                                "¡Correcto! Nota: en ruso completo se escribe con 'ё': ${question.expectedRuStressed}."
-                            eval.isMatch -> "¡Excelente escritura cirílica! (${question.expectedRuStressed})"
-                            else -> "Casi (${eval.similarityPercent}%). Se escribe: ${question.expectedRuStressed}"
+                        feedbackBannerText = if (eval.isMatch) null
+                        else "Se escribe: ${question.expectedRuStressed}"
+                        feedbackDetailNote = if (eval.isMatch && eval.usedYoFallback) {
+                            "Con «ё» se escribe: ${question.expectedRuStressed}."
+                        } else {
+                            null
                         }
                         onSubmitAnswer(question, eval.isMatch)
                     }
@@ -384,12 +403,28 @@ fun ChallengeSessionScreen(
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.tertiaryContainer
                         ) {
-                            GlossaryText(
-                                text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer,
-                                modifier = Modifier.padding(10.dp)
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.tertiary,
+                                    modifier = Modifier
+                                        .padding(top = 2.dp)
+                                        .size(18.dp)
+                                )
+                                GlossaryText(
+                                    text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
 
@@ -507,8 +542,9 @@ fun ChallengeSessionScreen(
                                 val eval = CyrillicTextEvaluator.evaluateWrittenAnswer(built, expected)
                                 answered = true
                                 wasCorrect = eval.isMatch
-                                feedbackBannerText = if (eval.isMatch) "¡Frase perfecta! ${question.fullRussianStressed}"
+                                feedbackBannerText = if (eval.isMatch) null
                                 else "Orden correcto: ${question.fullRussianStressed}"
+                                feedbackDetailNote = null
                                 onSubmitAnswer(question, eval.isMatch)
                             },
                             enabled = selectedIndices.size == question.expectedTokens.size,
@@ -556,11 +592,27 @@ fun ChallengeSessionScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
                             ) {
-                                GlossaryText(
-                                    text = "Consejo fonético: ${question.pronunciationTipEs}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(10.dp)
-                                )
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Info,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier
+                                            .padding(top = 2.dp)
+                                            .size(18.dp)
+                                    )
+                                    GlossaryText(
+                                        text = "Consejo fonético: ${question.pronunciationTipEs}",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
                             }
                         }
                     }
@@ -586,10 +638,11 @@ fun ChallengeSessionScreen(
                                             if (result.isMatch && !answered) {
                                                 answered = true
                                                 wasCorrect = true
-                                                feedbackBannerText = "¡Gran pronunciación! Coincidencia del ${result.similarityPercent}%."
+                                                feedbackBannerText = null
+                                                feedbackDetailNote = "Coincidencia del ${result.similarityPercent}%."
                                                 onSubmitAnswer(question, true)
                                             } else {
-                                                feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» (${result.similarityPercent}%). Inténtalo otra vez o autoevalúate."
+                                                feedbackBannerText = "Escuchado: «${hypotheses.firstOrNull().orEmpty()}» · ${result.similarityPercent}%. Inténtalo otra vez o autoevalúate."
                                             }
                                         }
                                     } else {
@@ -657,7 +710,8 @@ fun ChallengeSessionScreen(
                                 onClick = {
                                     answered = true
                                     wasCorrect = false
-                                    feedbackBannerText = "Guardado para repasar en SRS. ¡Sigue practicando el ritmo!"
+                                    feedbackBannerText = "Guardado para repasar en SRS"
+                                    feedbackDetailNote = null
                                     onSubmitAnswer(question, false)
                                 },
                                 modifier = Modifier.weight(1f),
@@ -669,7 +723,8 @@ fun ChallengeSessionScreen(
                                 onClick = {
                                     answered = true
                                     wasCorrect = true
-                                    feedbackBannerText = "¡Pronunciación registrada! +12 XP"
+                                    feedbackBannerText = null
+                                    feedbackDetailNote = null
                                     onSubmitAnswer(question, true)
                                 },
                                 modifier = Modifier.weight(1f),
@@ -690,6 +745,13 @@ fun ChallengeSessionScreen(
                 else MaterialTheme.colorScheme.onErrorContainer
                 val panelIconTint = if (wasCorrect) semantic.success
                 else MaterialTheme.colorScheme.error
+                val hasExampleTranslation = !question.feedbackExampleRu.isNullOrBlank() &&
+                    !question.feedbackExampleTranslationEs.isNullOrBlank()
+                val headerText = if (wasCorrect) {
+                    if (hideXpGain) "¡Correcto!" else "¡Correcto! +12 XP"
+                } else {
+                    feedbackBannerText ?: "Revisa la regla"
+                }
 
                 Card(
                     shape = RoundedCornerShape(16.dp),
@@ -706,25 +768,86 @@ fun ChallengeSessionScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(
-                                imageVector = if (wasCorrect) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
-                                contentDescription = null,
-                                tint = panelIconTint
-                            )
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (wasCorrect) Icons.Filled.CheckCircle else Icons.Filled.ErrorOutline,
+                                    contentDescription = null,
+                                    tint = panelIconTint
+                                )
+                                Text(
+                                    text = headerText,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = panelContent
+                                )
+                            }
+                            if (hasExampleTranslation && hideTranslationsByDefault) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clip(CircleShape)
+                                        .background(
+                                            if (feedbackTranslationRevealed) panelIconTint.copy(alpha = 0.16f)
+                                            else Color.Transparent
+                                        )
+                                        .clickable { feedbackTranslationRevealed = !feedbackTranslationRevealed }
+                                        .testTag("feedback_translate_icon"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Translate,
+                                        contentDescription = if (feedbackTranslationRevealed) "Ocultar traducción" else "Mostrar traducción",
+                                        tint = if (feedbackTranslationRevealed) panelIconTint
+                                        else panelContent.copy(alpha = 0.8f),
+                                        modifier = Modifier.size(19.dp)
+                                    )
+                                }
+                            }
+                        }
+
+                        feedbackDetailNote?.let { note ->
                             Text(
-                                text = feedbackBannerText ?: if (wasCorrect) "¡Correcto!" else "Revisa la regla",
-                                style = MaterialTheme.typography.titleMedium,
+                                text = note,
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = panelContent
                             )
                         }
-                        GlossaryText(
-                            text = question.explanationEs,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = panelContent
-                        )
+
+                        question.feedbackExampleRu?.takeIf { it.isNotBlank() }?.let { exampleRu ->
+                            val showExampleTranslation = !hideTranslationsByDefault || feedbackTranslationRevealed
+                            val formattedExample = buildAnnotatedString {
+                                withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) {
+                                    append("Ej.: ")
+                                }
+                                append(exampleRu)
+                                if (showExampleTranslation && !question.feedbackExampleTranslationEs.isNullOrBlank()) {
+                                    append(" — ")
+                                    append(question.feedbackExampleTranslationEs)
+                                }
+                            }
+                            Text(
+                                text = formattedExample,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = panelContent
+                            )
+                        }
+
+                        if (question.explanationEs.isNotBlank()) {
+                            GlossaryText(
+                                text = question.explanationEs,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = panelContent
+                            )
+                        }
+
                         Button(
                             onClick = {
                                 onCancelListening()
@@ -751,6 +874,7 @@ fun ChallengeSessionScreen(
 @Composable
 private fun SessionSummaryScreen(
     session: ActiveSessionState,
+    hideXpGain: Boolean,
     onDone: () -> Unit
 ) {
     val total = (session.correctCount + session.wrongCount).coerceAtLeast(1)
@@ -797,7 +921,9 @@ private fun SessionSummaryScreen(
         ) {
             SummaryStat("Precisión", "$accuracy%", Modifier.weight(1f))
             SummaryStat("Aciertos", "${session.correctCount}/$total", Modifier.weight(1f))
-            SummaryStat("Ganado", "+${session.earnedXp} XP", Modifier.weight(1f))
+            if (!hideXpGain) {
+                SummaryStat("Ganado", "+${session.earnedXp} XP", Modifier.weight(1f))
+            }
         }
         Spacer(Modifier.height(16.dp))
         if (session.unitId != null) {

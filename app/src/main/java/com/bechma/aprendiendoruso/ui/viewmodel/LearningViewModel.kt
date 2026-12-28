@@ -19,6 +19,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -64,6 +66,15 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
     )
 
     val audioState: StateFlow<AudioEngineState> = audioEngine.state
+
+    val activePlaybackKey: StateFlow<String?> = audioEngine.state
+        .map { it.activePlaybackKey }
+        .distinctUntilChanged()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = null
+        )
 
     private val _activeSession = MutableStateFlow<ActiveSessionState?>(null)
     val activeSession: StateFlow<ActiveSessionState?> = _activeSession.asStateFlow()
@@ -343,6 +354,10 @@ class LearningViewModel(application: Application) : AndroidViewModel(application
 
     fun toggleHideTranslationsByDefault() {
         viewModelScope.launch { progressStore.toggleHideTranslationsByDefault() }
+    }
+
+    fun toggleHideXpGain() {
+        viewModelScope.launch { progressStore.toggleHideXpGain() }
     }
 
     fun setThemeMode(mode: AppThemeMode) {

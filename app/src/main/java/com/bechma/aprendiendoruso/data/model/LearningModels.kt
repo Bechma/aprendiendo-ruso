@@ -229,6 +229,7 @@ data class UserProgress(
     val importedEntries: List<ImportedOpenEntry> = emptyList(),
     val slowAudioDefault: Boolean = false,
     val hideTranslationsByDefault: Boolean = true,
+    val hideXpGain: Boolean = true,
     val themeMode: AppThemeMode = AppThemeMode.SYSTEM,
     val selectedRussianVoiceName: String? = null,
     val preferCloudStt: Boolean = false

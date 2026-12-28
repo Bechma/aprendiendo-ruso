@@ -19,6 +19,8 @@ sealed interface ChallengeQuestion {
     val audioTextRu: String
     val sourceIds: List<String>
     val explanationEs: String
+    val feedbackExampleRu: String?
+    val feedbackExampleTranslationEs: String?
 
     data class MultipleChoice(
         override val id: String,
@@ -32,7 +34,9 @@ sealed interface ChallengeQuestion {
         val correctOption: String,
         override val audioTextRu: String,
         override val explanationEs: String,
-        override val sourceIds: List<String>
+        override val sourceIds: List<String>,
+        override val feedbackExampleRu: String? = null,
+        override val feedbackExampleTranslationEs: String? = null
     ) : ChallengeQuestion
 
     data class CyrillicWriting(
@@ -46,7 +50,9 @@ sealed interface ChallengeQuestion {
         val acceptedAnswers: List<String>,
         override val audioTextRu: String,
         override val explanationEs: String,
-        override val sourceIds: List<String>
+        override val sourceIds: List<String>,
+        override val feedbackExampleRu: String? = null,
+        override val feedbackExampleTranslationEs: String? = null
     ) : ChallengeQuestion {
         override val type: ChallengeType = ChallengeType.CYRILLIC_WRITING
     }
@@ -60,7 +66,9 @@ sealed interface ChallengeQuestion {
         val fullRussianStressed: String,
         override val audioTextRu: String,
         override val explanationEs: String,
-        override val sourceIds: List<String>
+        override val sourceIds: List<String>,
+        override val feedbackExampleRu: String? = null,
+        override val feedbackExampleTranslationEs: String? = null
     ) : ChallengeQuestion {
         override val type: ChallengeType = ChallengeType.SENTENCE_BUILDER
     }
@@ -76,7 +84,9 @@ sealed interface ChallengeQuestion {
         val pronunciationTipEs: String,
         override val audioTextRu: String,
         override val explanationEs: String,
-        override val sourceIds: List<String>
+        override val sourceIds: List<String>,
+        override val feedbackExampleRu: String? = null,
+        override val feedbackExampleTranslationEs: String? = null
     ) : ChallengeQuestion {
         override val type: ChallengeType = ChallengeType.SPEAKING_PRACTICE
     }
@@ -284,14 +294,10 @@ object GameChallengeEngine {
                         options = (listOf(entry.translation) + distractors).shuffled(random),
                         correctOption = entry.translation,
                         audioTextRu = entry.russianPlain,
-                        explanationEs = buildString {
-                            append("${entry.russianStressed} = «${entry.translation}» (${entry.license}).")
-                            entry.exampleSentenceRu?.let { ex ->
-                                append("\n«$ex»")
-                                entry.exampleSentenceTranslation?.let { tr -> append(" ($tr)") }
-                            }
-                        },
-                        sourceIds = listOf(srcId)
+                        explanationEs = "Fuente abierta: ${entry.provider} · ${entry.license}.",
+                        sourceIds = listOf(srcId),
+                        feedbackExampleRu = entry.exampleSentenceRu,
+                        feedbackExampleTranslationEs = entry.exampleSentenceTranslation
                     )
                 }
                 1 -> {
@@ -306,8 +312,10 @@ object GameChallengeEngine {
                             expectedRuPlain = entry.russianPlain,
                             acceptedAnswers = listOf(entry.russianPlain, entry.russianStressed),
                             audioTextRu = entry.russianPlain,
-                            explanationEs = "${entry.russianStressed} — ${entry.translation} (${entry.license}).",
-                            sourceIds = listOf(srcId)
+                            explanationEs = "Fuente abierta: ${entry.provider} · ${entry.license}.",
+                            sourceIds = listOf(srcId),
+                            feedbackExampleRu = entry.exampleSentenceRu,
+                            feedbackExampleTranslationEs = entry.exampleSentenceTranslation
                         )
                     } else {
                         val tokens = tokenizeSentence(entry.russianPlain)
@@ -321,7 +329,7 @@ object GameChallengeEngine {
                                 scrambledTokens = scrambled,
                                 fullRussianStressed = entry.russianStressed,
                                 audioTextRu = entry.russianPlain,
-                                explanationEs = "${entry.russianStressed} (${entry.provider} · ${entry.license}).",
+                                explanationEs = "Fuente abierta: ${entry.provider} · ${entry.license}.",
                                 sourceIds = listOf(srcId)
                             )
                         } else {
@@ -335,8 +343,10 @@ object GameChallengeEngine {
                                 meaningEs = entry.translation,
                                 pronunciationTipEs = "Escucha el modelo de audio y repite respetando las sílabas tónicas.",
                                 audioTextRu = entry.russianPlain,
-                                explanationEs = "Fuente abierta: ${entry.provider} (${entry.license}).",
-                                sourceIds = listOf(srcId)
+                                explanationEs = "Fuente abierta: ${entry.provider} · ${entry.license}.",
+                                sourceIds = listOf(srcId),
+                                feedbackExampleRu = entry.exampleSentenceRu,
+                                feedbackExampleTranslationEs = entry.exampleSentenceTranslation
                             )
                         }
                     }
@@ -351,8 +361,10 @@ object GameChallengeEngine {
                     meaningEs = entry.translation,
                     pronunciationTipEs = "Escucha el audio y repite en voz alta (${entry.provider}).",
                     audioTextRu = entry.russianPlain,
-                    explanationEs = "${entry.russianStressed} = «${entry.translation}» (${entry.license}).",
-                    sourceIds = listOf(srcId)
+                    explanationEs = "Fuente abierta: ${entry.provider} · ${entry.license}.",
+                    sourceIds = listOf(srcId),
+                    feedbackExampleRu = entry.exampleSentenceRu,
+                    feedbackExampleTranslationEs = entry.exampleSentenceTranslation
                 )
             }
         }
@@ -419,8 +431,10 @@ object GameChallengeEngine {
             options = (listOf(item.spanish) + distractors).shuffled(random),
             correctOption = item.spanish,
             audioTextRu = item.russianPlain,
-            explanationEs = "${item.russianStressed} (${item.ipa}) = «${item.spanish}».\n«${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
-            sourceIds = item.sourceIds
+            explanationEs = item.grammarNote,
+            sourceIds = item.sourceIds,
+            feedbackExampleRu = item.exampleRuStressed,
+            feedbackExampleTranslationEs = item.exampleEs
         )
     }
 
@@ -446,8 +460,10 @@ object GameChallengeEngine {
             options = (listOf(correctLabel) + distractors).shuffled(random),
             correctOption = correctLabel,
             audioTextRu = item.russianPlain,
-            explanationEs = "Escuchaste: ${item.russianStressed} ${item.ipa} — «${item.spanish}».\n«${item.exampleRuStressed}» (${item.exampleEs}).",
-            sourceIds = item.sourceIds
+            explanationEs = item.grammarNote,
+            sourceIds = item.sourceIds,
+            feedbackExampleRu = item.exampleRuStressed,
+            feedbackExampleTranslationEs = item.exampleEs
         )
     }
 
@@ -464,8 +480,10 @@ object GameChallengeEngine {
             expectedRuPlain = cleanTarget,
             acceptedAnswers = listOf(cleanTarget, cleanStressed),
             audioTextRu = cleanTarget,
-            explanationEs = "Forma correcta: $cleanStressed (${item.ipa}).\n«${item.exampleRuStressed}» (${item.exampleEs}).\n${item.grammarNote}",
-            sourceIds = item.sourceIds
+            explanationEs = item.grammarNote,
+            sourceIds = item.sourceIds,
+            feedbackExampleRu = item.exampleRuStressed,
+            feedbackExampleTranslationEs = item.exampleEs
         )
     }
 
@@ -489,7 +507,7 @@ object GameChallengeEngine {
             scrambledTokens = scrambled,
             fullRussianStressed = item.exampleRuStressed,
             audioTextRu = item.exampleRuPlain,
-            explanationEs = "${item.exampleRuStressed} = «${item.exampleEs}». ${item.grammarNote}",
+            explanationEs = item.grammarNote,
             sourceIds = item.sourceIds
         )
     }
@@ -509,8 +527,10 @@ object GameChallengeEngine {
             meaningEs = targetMeaning,
             pronunciationTipEs = item.grammarNote,
             audioTextRu = targetPlain,
-            explanationEs = "Practica la entonación y el acento tónico en: $targetStressed.",
-            sourceIds = item.sourceIds
+            explanationEs = "Practica la entonación y el acento tónico.",
+            sourceIds = item.sourceIds,
+            feedbackExampleRu = if (useExample) null else item.exampleRuStressed,
+            feedbackExampleTranslationEs = if (useExample) null else item.exampleEs
         )
     }
 

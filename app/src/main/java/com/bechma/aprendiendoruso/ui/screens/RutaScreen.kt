@@ -16,14 +16,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.LocalFireDepartment
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -54,146 +50,13 @@ fun RutaScreen(
     progress: UserProgress,
     onOpenUnit: (String) -> Unit,
     onPlayUnit: (String) -> Unit,
-    onStartDailyChallenge: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val rank = remember(progress.totalXp) { SrsEngine.calculateRank(progress.totalXp) }
-    val dueCount = remember(progress) { SrsEngine.dueReviewItemIds(progress).size }
-    val today = remember { SrsEngine.currentEpochDay() }
-    val dailyDone = today in progress.dailyChallengesCompletedEpochDays
-
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Cabecera de rango y racha
-        item {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Nivel ${rank.levelNumber} · ${rank.titleEs}",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onPrimary
-                            )
-                            Text(
-                                text = "${progress.totalXp} XP totales · ${progress.completedUnitIds.size}/${CurriculumRepository.units.size} unidades",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
-                            )
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.16f)
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.LocalFireDepartment,
-                                    contentDescription = "Racha",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Text(
-                                    text = "${progress.streakDays} d",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                        }
-                    }
-
-                    LinearProgressIndicator(
-                        progress = { rank.progressFraction },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(8.dp)
-                            .clip(RoundedCornerShape(999.dp)),
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.28f),
-                        strokeCap = StrokeCap.Round
-                    )
-                }
-            }
-        }
-
-        // Reto Diario + Repaso Espaciado SRS
-        item {
-            Card(
-                shape = RoundedCornerShape(18.dp),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                ),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f))
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Icon(
-                                imageVector = if (dailyDone) Icons.Filled.Refresh else Icons.Filled.AutoAwesome,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = if (dailyDone) "Repaso SRS disponible" else "Reto Diario (Mixto)",
-                                style = MaterialTheme.typography.titleMedium,
-                                color = MaterialTheme.colorScheme.onTertiaryContainer
-                            )
-                        }
-                        Text(
-                            text = if (dueCount > 0) {
-                                "Tienes $dueCount palabras listas para reforzar lectura, escritura y pronunciación."
-                            } else {
-                                "Entrena 6 retos rápidos combinando oído, teclado cirílico y voz."
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.85f)
-                        )
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Button(
-                        onClick = onStartDailyChallenge,
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(if (dailyDone) "Repasar" else "Jugar")
-                    }
-                }
-            }
-        }
-
         // Encabezado de ruta progresiva
         item {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -211,9 +74,13 @@ fun RutaScreen(
 
         // Tarjetas de las 10 unidades progresivas
         items(CurriculumRepository.units, key = { it.id }) { unit ->
-            val unlocked = CurriculumRepository.isUnitUnlocked(unit, progress.completedUnitIds)
+            val unlocked = remember(unit.id, progress.completedUnitIds) {
+                CurriculumRepository.isUnitUnlocked(unit, progress.completedUnitIds)
+            }
             val completed = unit.id in progress.completedUnitIds
-            val mastery = SrsEngine.unitMasteryFraction(unit.id, progress)
+            val mastery = remember(unit.id, progress.srsItems, progress.completedUnitIds) {
+                SrsEngine.unitMasteryFraction(unit.id, progress)
+            }
 
             UnitRoadmapCard(
                 unit = unit,

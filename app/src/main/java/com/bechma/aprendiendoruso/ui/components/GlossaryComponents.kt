@@ -30,6 +30,8 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.SlowMotionVideo
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.takeOrElse
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -172,16 +175,24 @@ fun GlossaryText(
     }
 
     var textLayoutResult by remember(text) { mutableStateOf<TextLayoutResult?>(null) }
+    val density = LocalDensity.current
+    val dashParams = remember(density) {
+        with(density) {
+            val dashLength = 4.dp.toPx()
+            val gapLength = 3.dp.toPx()
+            Triple(
+                1.5.dp.toPx(),
+                3.dp.toPx(),
+                PathEffect.dashPathEffect(floatArrayOf(dashLength, gapLength), 0f)
+            )
+        }
+    }
 
     Text(
         text = annotatedText,
         modifier = modifier.drawBehind {
             val layout = textLayoutResult ?: return@drawBehind
-            val dashLength = 4.dp.toPx()
-            val gapLength = 3.dp.toPx()
-            val strokeWidth = 1.5.dp.toPx()
-            val dashEffect = PathEffect.dashPathEffect(floatArrayOf(dashLength, gapLength), 0f)
-            val baselineOffset = 3.dp.toPx()
+            val (strokeWidth, baselineOffset, dashEffect) = dashParams
 
             for (match in matches) {
                 if (match.start >= layout.layoutInput.text.length) continue
@@ -362,15 +373,29 @@ fun GlossaryTermDialog(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
                     ) {
-                        Text(
-                            text = term.shortDefinition,
-                            style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(12.dp)
-                        )
+                                .padding(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Info,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(20.dp)
+                            )
+                            Text(
+                                text = term.shortDefinition,
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
                     }
 
                     // Explicación detallada
@@ -390,14 +415,25 @@ fun GlossaryTermDialog(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Text(
-                                    text = "Comparación con el español",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.WarningAmber,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.tertiary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = "Comparación con el español",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                                    )
+                                }
                                 Text(
                                     text = analogy,
                                     style = MaterialTheme.typography.bodyMedium,
@@ -473,19 +509,20 @@ private fun GlossaryExampleRow(
     onSpeakRussian: ((String, Boolean) -> Unit)?
 ) {
     val activeAudioKey = LocalActiveAudioKey.current
-    val normalAudioKey = remember(example.russianPlain) {
-        RussianAudioEngine.playbackKey(example.russianPlain, slow = false)
+    val slowAudioDefault = LocalSlowAudioDefault.current
+    val primaryAudioKey = remember(example.russianPlain, slowAudioDefault) {
+        RussianAudioEngine.playbackKey(example.russianPlain, slow = slowAudioDefault)
     }
     val slowAudioKey = remember(example.russianPlain) {
         RussianAudioEngine.playbackKey(example.russianPlain, slow = true)
     }
-    val isNormalPlaying = activeAudioKey == normalAudioKey
-    val isSlowPlaying = activeAudioKey == slowAudioKey
+    val isPrimaryPlaying = activeAudioKey == primaryAudioKey
+    val isSlowPlaying = !slowAudioDefault && activeAudioKey == slowAudioKey
 
-    val normalScale by animateFloatAsState(if (isNormalPlaying) 1.18f else 1f, label = "glossaryNormalScale")
+    val normalScale by animateFloatAsState(if (isPrimaryPlaying) 1.18f else 1f, label = "glossaryNormalScale")
     val slowScale by animateFloatAsState(if (isSlowPlaying) 1.18f else 1f, label = "glossarySlowScale")
     val normalBg by animateColorAsState(
-        if (isNormalPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        if (isPrimaryPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         label = "glossaryNormalBg"
     )
     val slowBg by animateColorAsState(
@@ -520,27 +557,29 @@ private fun GlossaryExampleRow(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                             contentDescription = "Escuchar ${example.russianPlain}",
-                            tint = if (isNormalPlaying) MaterialTheme.colorScheme.primary
+                            tint = if (isPrimaryPlaying) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                             modifier = Modifier.size(19.dp)
                         )
                     }
-                    Box(
-                        modifier = Modifier
-                            .size(28.dp)
-                            .scale(slowScale)
-                            .clip(CircleShape)
-                            .background(slowBg)
-                            .clickable { onSpeakRussian(example.russianPlain, true) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.SlowMotionVideo,
-                            contentDescription = "Escuchar despacio ${example.russianPlain}",
-                            tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(19.dp)
-                        )
+                    if (!slowAudioDefault) {
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .scale(slowScale)
+                                .clip(CircleShape)
+                                .background(slowBg)
+                                .clickable { onSpeakRussian(example.russianPlain, true) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.SlowMotionVideo,
+                                contentDescription = "Escuchar despacio ${example.russianPlain}",
+                                tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(19.dp)
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.width(6.dp))

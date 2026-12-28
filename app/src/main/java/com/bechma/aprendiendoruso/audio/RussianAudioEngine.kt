@@ -92,6 +92,12 @@ class RussianAudioEngine(private val context: Context) {
     private var speechRecognizer: SpeechRecognizer? = null
     private var onSpeechCallback: ((List<String>) -> Unit)? = null
     private var pendingPreferredVoiceName: String? = null
+    @Volatile
+    private var cachedVoicesByName: Map<String, Voice> = emptyMap()
+    @Volatile
+    private var appliedVoiceName: String? = null
+    @Volatile
+    private var hasAppliedVoice: Boolean = false
     private var lastPartialHypotheses: List<String> = emptyList()
     private val accumulatedSegmentHypotheses = mutableListOf<String>()
     private var callbackDelivered = false
@@ -185,6 +191,7 @@ class RussianAudioEngine(private val context: Context) {
             voice.locale?.language.equals("ru", ignoreCase = true) &&
                 !voice.features.orEmpty().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
         }
+        cachedVoicesByName = installedRussianVoices.associateBy { it.name }
         val concreteVoices = installedRussianVoices.filterNot {
             it.name.equals("ru-RU-language", ignoreCase = true) ||
                 it.name.equals("ru_RU_language", ignoreCase = true)
@@ -218,28 +225,37 @@ class RussianAudioEngine(private val context: Context) {
     }
 
     fun refreshVoices() {
-        val engine = tts
-        val sttAvailable = checkAnyRecognizerAvailable()
-        val onDeviceAvailable = checkOnDeviceRecognizerAvailable()
-        if (engine != null && _state.value.ttsReady) {
-            val langResult = engine.setLanguage(russianLocale)
-            val langAvailable = langResult != TextToSpeech.LANG_MISSING_DATA &&
-                langResult != TextToSpeech.LANG_NOT_SUPPORTED
-            val voices = discoverRussianVoices(engine)
-            _state.value = _state.value.copy(
-                availableRussianVoices = voices,
-                russianVoiceAvailable = langAvailable || voices.isNotEmpty(),
-                speechRecognizerAvailable = sttAvailable,
-                onDeviceRecognizerAvailable = onDeviceAvailable
-            )
-            pendingPreferredVoiceName?.let { applyVoiceByName(it) }
-        } else {
-            _state.value = _state.value.copy(
-                speechRecognizerAvailable = sttAvailable,
-                onDeviceRecognizerAvailable = onDeviceAvailable
-            )
+        if (supportExecutor.isShutdown) return
+        try {
+            supportExecutor.execute {
+                val engine = tts
+                val sttAvailable = checkAnyRecognizerAvailable()
+                val onDeviceAvailable = checkOnDeviceRecognizerAvailable()
+                if (engine != null && _state.value.ttsReady) {
+                    val langResult = engine.setLanguage(russianLocale)
+                    hasAppliedVoice = false
+                    val langAvailable = langResult != TextToSpeech.LANG_MISSING_DATA &&
+                        langResult != TextToSpeech.LANG_NOT_SUPPORTED
+                    val voices = discoverRussianVoices(engine)
+                    _state.value = _state.value.copy(
+                        availableRussianVoices = voices,
+                        russianVoiceAvailable = langAvailable || voices.isNotEmpty(),
+                        speechRecognizerAvailable = sttAvailable,
+                        onDeviceRecognizerAvailable = onDeviceAvailable
+                    )
+                    applyVoiceToEngine(engine, pendingPreferredVoiceName)
+                    _state.value = _state.value.copy(activeVoiceName = engine.voice?.name)
+                } else {
+                    _state.value = _state.value.copy(
+                        speechRecognizerAvailable = sttAvailable,
+                        onDeviceRecognizerAvailable = onDeviceAvailable
+                    )
+                }
+                refreshSpeechRecognitionSupport()
+            }
+        } catch (_: Exception) {
+            // Ignorado si el motor se está liberando
         }
-        refreshSpeechRecognitionSupport()
     }
 
     /**
@@ -412,16 +428,20 @@ class RussianAudioEngine(private val context: Context) {
         pendingPreferredVoiceName = voiceName
         val engine = tts ?: return
         if (!_state.value.ttsReady) return
+        if (hasAppliedVoice && appliedVoiceName == voiceName) return
         applyVoiceToEngine(engine, voiceName)
         _state.value = _state.value.copy(activeVoiceName = engine.voice?.name)
     }
 
     private fun applyVoiceToEngine(engine: TextToSpeech, voiceName: String?) {
+        if (hasAppliedVoice && appliedVoiceName == voiceName) return
         if (voiceName.isNullOrBlank()) {
             engine.setLanguage(russianLocale)
+            appliedVoiceName = null
+            hasAppliedVoice = true
             return
         }
-        val target = try {
+        val target = cachedVoicesByName[voiceName] ?: try {
             engine.voices?.firstOrNull { it.name == voiceName }
         } catch (_: Exception) {
             null
@@ -431,6 +451,8 @@ class RussianAudioEngine(private val context: Context) {
         } else {
             engine.setLanguage(russianLocale)
         }
+        appliedVoiceName = voiceName
+        hasAppliedVoice = true
     }
 
     fun setPreferCloudStt(preferCloud: Boolean) {

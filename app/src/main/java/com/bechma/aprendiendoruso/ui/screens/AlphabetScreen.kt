@@ -11,16 +11,21 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -61,7 +66,7 @@ fun AlphabetScreen(
 
     LaunchedEffect(showWritingLab) {
         if (showWritingLab) {
-            RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
+            RussianKeyboardDetector.warnIfMissingRussianKeyboardAsync(context)
         }
     }
 
@@ -69,6 +74,7 @@ fun AlphabetScreen(
         if (selectedGroup == null) CurriculumRepository.alphabet
         else CurriculumRepository.alphabet.filter { it.group == selectedGroup }
     }
+    val letterRows = remember(filteredLetters) { filteredLetters.chunked(4) }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -187,8 +193,7 @@ fun AlphabetScreen(
             }
 
             // Rejilla en filas de 4 letras
-            val rows = filteredLetters.chunked(4)
-            items(rows) { rowLetters ->
+            items(letterRows, key = { it.first().order }) { rowLetters ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -282,15 +287,33 @@ private fun SelectedLetterSpotlightCard(
                 fontWeight = FontWeight.Medium
             )
 
+            val isCautionLetter = letter.group == CyrillicGroup.FALSE_FRIENDS || letter.isSign
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             ) {
-                GlossaryText(
-                    text = "Consejo: ${letter.spanishSpeakerTip}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.padding(10.dp)
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(
+                        imageVector = if (isCautionLetter) Icons.Rounded.WarningAmber else Icons.Outlined.Info,
+                        contentDescription = null,
+                        tint = if (isCautionLetter) MaterialTheme.colorScheme.tertiary
+                        else MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .padding(top = 2.dp)
+                            .size(18.dp)
+                    )
+                    GlossaryText(
+                        text = "Consejo: ${letter.spanishSpeakerTip}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
 
             HorizontalDivider()

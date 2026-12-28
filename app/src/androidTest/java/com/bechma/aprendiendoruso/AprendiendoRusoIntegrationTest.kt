@@ -26,8 +26,12 @@ import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.progress.ProgressStore
 import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
 import kotlinx.coroutines.flow.first
@@ -257,6 +261,8 @@ class RussianKeyboardDeviceRule : ExternalResource() {
 @RunWith(AndroidJUnit4::class)
 class AprendiendoRusoIntegrationTest {
 
+    private val tabContentScrollMatcher = hasScrollAction() and !hasTestTag("main_tab_pager")
+
     @get:Rule(order = 0)
     val clearDataStoreRule = ClearDataStoreRule()
 
@@ -325,8 +331,7 @@ class AprendiendoRusoIntegrationTest {
     fun disablingHideTranslationsRemovesTranslateIconAndShowsTranslationsAutomatically() {
         // Ir a Ajustes y desactivar "Ocultar traducciones por defecto"
         composeRule.onNodeWithText("Ajustes").performClick()
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
-            .performScrollToNode(hasTestTag("switch_hide_translations"))
+        scrollToSettingsNode(hasTestTag("switch_hide_translations"))
         composeRule.onNodeWithTag("switch_hide_translations").assertIsOn().performClick()
 
         // Esperar emisión asíncrona de DataStore
@@ -370,13 +375,13 @@ class AprendiendoRusoIntegrationTest {
         composeRule.onNodeWithTag("theme_chip_dark").assertIsSelected()
 
         // Verificar tarjeta de Voz rusa (TTS nativo), icono de prueba por voz y ausencia del botón "Probar voz"
-        composeRule.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Voces del sistema"))
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst().performScrollToNode(hasText("Voces del sistema"))
         composeRule.onNodeWithText("Voz rusa (TTS nativo)").assertIsDisplayed()
         composeRule.onNodeWithContentDescription("Probar voz predeterminada").assertIsDisplayed()
         assertEquals(0, composeRule.onAllNodesWithText("Probar voz").fetchSemanticsNodes().size)
 
         // La antigua opción de pistas del teclado integrado ya no debe existir
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
             .performScrollToNode(hasText("Reiniciar todo el progreso"))
         assertEquals(
             0,
@@ -403,7 +408,7 @@ class AprendiendoRusoIntegrationTest {
         }
 
         // Desplazar hasta ver las 5 voces offline con nombres humanos y género
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
             .performScrollToNode(hasText("Alekséi (Masculina · Offline)"))
         composeRule.onNodeWithText("Anna (Femenina · Offline)").assertIsDisplayed()
         composeRule.onNodeWithText("Elena (Femenina · Offline)").assertIsDisplayed()
@@ -435,7 +440,7 @@ class AprendiendoRusoIntegrationTest {
         composeRule.onNodeWithText("Ajustes").performClick()
 
         // Desplazar hasta la sección de preferencias para garantizar que el bloque STT quede completamente visible
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
             .performScrollToNode(hasText("Preferencias de estudio"))
 
         // Esperar a que Android resuelva el estado del paquete offline ru-RU
@@ -451,7 +456,7 @@ class AprendiendoRusoIntegrationTest {
 
         if (hasOfflineInstalled) {
             // 1) Estado offline activo: muestra estado y botón para eliminar modelo y volver a la nube
-            composeRule.onAllNodes(hasScrollAction()).onFirst()
+            composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
                 .performScrollToNode(hasText("Eliminar modelo STT y volver a la nube"))
             composeRule.onNodeWithText("usando modelo offline ru-RU instalado", substring = true)
                 .assertIsDisplayed()
@@ -465,7 +470,7 @@ class AprendiendoRusoIntegrationTest {
             composeRule.waitUntil(timeoutMillis = 5_000) {
                 composeRule.onAllNodesWithText("Usar offline").fetchSemanticsNodes().isNotEmpty()
             }
-            composeRule.onAllNodes(hasScrollAction()).onFirst()
+            composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
                 .performScrollToNode(hasText("Usar offline"))
             composeRule.onNodeWithText("usando la nube (online)", substring = true).assertIsDisplayed()
             composeRule.onNodeWithText("Usar offline").assertIsDisplayed()
@@ -480,7 +485,7 @@ class AprendiendoRusoIntegrationTest {
             assertFalse("preferCloudStt debe volver a false al pulsar Usar offline", preferCloudAfter)
         } else {
             // En un emulador sin paquete offline instalado, ofrece descargarlo
-            composeRule.onAllNodes(hasScrollAction()).onFirst()
+            composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
                 .performScrollToNode(hasText("Descargar ruso offline (STT)"))
             composeRule.onNodeWithText("Descargar ruso offline (STT)").assertIsDisplayed()
         }
@@ -549,7 +554,7 @@ class AprendiendoRusoIntegrationTest {
         // 2) Salir y abrir Cirílico -> Pizarra libre -> también debe avisar si sigue deshabilitado
         composeRule.onNodeWithContentDescription("Salir").performClick()
         composeRule.onNodeWithText("Cirílico").performClick()
-        composeRule.onAllNodes(hasScrollAction())[1].performScrollToNode(hasText("Pizarra libre"))
+        composeRule.onAllNodes(tabContentScrollMatcher)[1].performScrollToNode(hasText("Pizarra libre"))
         composeRule.onNodeWithText("Pizarra libre").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
             RussianKeyboardDetector.lastWarningShownCount >= 2
@@ -581,7 +586,7 @@ class AprendiendoRusoIntegrationTest {
     @Test
     fun glossaryUnderlinedTermsOpenInformativePopupAndNavigateRelatedConcepts() {
         // Desplazar en Ruta hasta la Unidad 3 (Alfabeto III: Cirílico Completo) y pulsar su botón "Estudiar"
-        composeRule.onAllNodes(hasScrollAction()).onFirst()
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
             .performScrollToNode(hasTestTag("study_unit_u3_cyrillic_complete"))
         composeRule.onNodeWithTag("study_unit_u3_cyrillic_complete")
             .assertIsDisplayed()
@@ -609,5 +614,123 @@ class AprendiendoRusoIntegrationTest {
 
         composeRule.onNodeWithText("Entendido").performClick()
         assertEquals(0, composeRule.onAllNodesWithText("Entendido").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun mainScreenHidesProgressCardAndDailyChallengeForNow() {
+        // La pantalla principal (Ruta) no debe mostrar el cuadrado de progreso ni el Reto Diario duplicado
+        composeRule.onNodeWithText("Ruta de aprendizaje desde cero").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("XP totales", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Iniciado Cirílico", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Reto Diario", substring = true).fetchSemanticsNodes().size)
+
+        // El Reto Diario sigue disponible en la parte superior de la pestaña Retos
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Reto Diario Inteligente (SRS)").assertIsDisplayed()
+    }
+
+    private fun scrollToSettingsNode(matcher: androidx.compose.ui.test.SemanticsMatcher) {
+        composeRule.waitUntil(timeoutMillis = 10_000) {
+            composeRule.onAllNodes(tabContentScrollMatcher).onFirst().performScrollToNode(matcher)
+            composeRule.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    @Test
+    fun enablingSlowAudioDefaultHidesSlowButtonsAndUsesSlowModeOnMainSpeaker() {
+        // Ir a Ajustes y activar "Audio lento por defecto (0.5x)"
+        composeRule.onNodeWithText("Ajustes").performClick()
+        scrollToSettingsNode(hasTestTag("switch_slow_audio"))
+        composeRule.onNodeWithTag("switch_slow_audio").assertIsOff().performClick()
+
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onNodeWithTag("switch_slow_audio").fetchSemanticsNode()
+            node.config[SemanticsProperties.ToggleableState] == ToggleableState.On
+        }
+        composeRule.onNodeWithTag("switch_slow_audio").assertIsOn()
+
+        // En Cirílico: desaparece el botón 0.5x y el altavoz principal reproduce a 0.5x
+        composeRule.onNodeWithText("Cirílico").performClick()
+        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar 0.5x").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Escuchar 1x").fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.5x").fetchSemanticsNodes().size)
+
+        // En Unidad 1 -> Vocabulario: tampoco aparece el botón 0.5x
+        composeRule.onNodeWithText("Ruta").performClick()
+        composeRule.onAllNodesWithText("Estudiar").onFirst().performClick()
+        composeRule.onNodeWithText("Vocabulario (7)").performClick()
+        assertTrue(composeRule.onAllNodesWithContentDescription("Escuchar 0.5x").fetchSemanticsNodes().isNotEmpty())
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.5x").fetchSemanticsNodes().size)
+
+        // En un reto (Taller de Escritura): RussianAudioControls muestra solo el altavoz (0.5x), sin botón 0.5x adicional
+        composeRule.onNodeWithContentDescription("Volver").performClick()
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
+        composeRule.onNodeWithContentDescription("Escuchar en ruso (0.5x)").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithContentDescription("Escuchar despacio 0.5x").fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun challengeFeedbackHidesXpByDefaultAndTogglesExampleTranslationFromCornerIcon() {
+        val unit1Vocab = CurriculumRepository.getUnit("u1_cyrillic_friends")!!.vocabItems
+        fun clickCorrectUnit1Option() {
+            val item = unit1Vocab.firstOrNull { vocab ->
+                composeRule.onAllNodesWithText(vocab.russianStressed).fetchSemanticsNodes().isNotEmpty()
+            }
+            assertTrue("Se esperaba una palabra de la Unidad 1 visible", item != null)
+            composeRule.onNodeWithText(item!!.spanish).performClick()
+        }
+
+        // Abrir Reto de la Unidad 1 (comienza con preguntas de Traducción rápida)
+        composeRule.onAllNodesWithText("Reto").onFirst().performClick()
+        clickCorrectUnit1Option()
+
+        // Por defecto: oculta "+12 XP", muestra "Ej.: " sin la traducción (" — "), y muestra el icono de traducción arriba a la derecha
+        composeRule.onNodeWithText("¡Correcto!").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("+12 XP", substring = true).fetchSemanticsNodes().size)
+        composeRule.onNodeWithText("Ej.: ", substring = true).assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText(" — ", substring = true).fetchSemanticsNodes().size)
+        composeRule.onNodeWithTag("feedback_translate_icon").assertIsDisplayed().performClick()
+
+        // Al pulsar el icono de traducción aparece la traducción al lado tras " — "
+        composeRule.onNodeWithText(" — ", substring = true).assertIsDisplayed()
+
+        // Salir, ir a Ajustes y desactivar "Ocultar ganancia de experiencia (XP)"
+        composeRule.onNodeWithContentDescription("Salir").performClick()
+        composeRule.onNodeWithText("Ajustes").performClick()
+        scrollToSettingsNode(hasTestTag("switch_hide_xp_gain"))
+        composeRule.onNodeWithTag("switch_hide_xp_gain").assertIsOn().performClick()
+        composeRule.waitUntil(timeoutMillis = 5_000) {
+            val node = composeRule.onNodeWithTag("switch_hide_xp_gain").fetchSemanticsNode()
+            node.config[SemanticsProperties.ToggleableState] == ToggleableState.Off
+        }
+
+        // Volver a abrir Reto de Unidad 1 y acertar: ahora debe mostrar "+12 XP"
+        composeRule.onNodeWithText("Ruta").performClick()
+        composeRule.onAllNodesWithText("Reto").onFirst().performClick()
+        clickCorrectUnit1Option()
+        composeRule.onNodeWithText("¡Correcto! +12 XP").assertIsDisplayed()
+    }
+
+    @Test
+    fun mainTabsSupportHorizontalSwipeGesturesAcrossAllFourTabs() {
+        // Inicio en Ruta
+        composeRule.onNodeWithText("Ruta de aprendizaje desde cero").assertIsDisplayed()
+
+        // Arrastrar a la izquierda: Ruta -> Cirílico
+        composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Laboratorio Cirílico (33 letras)").assertIsDisplayed()
+
+        // Arrastrar a la izquierda: Cirílico -> Retos
+        composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Arena de Juegos y Retos").assertIsDisplayed()
+
+        // Arrastrar a la izquierda: Retos -> Ajustes
+        composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeLeft() }
+        composeRule.onNodeWithText("Configuración").assertIsDisplayed()
+
+        // Arrastrar a la derecha: Ajustes -> Retos
+        composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeRight() }
+        composeRule.onNodeWithText("Arena de Juegos y Retos").assertIsDisplayed()
     }
 }

@@ -4,6 +4,8 @@ import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import android.widget.Toast
 import androidx.annotation.VisibleForTesting
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Detecta si el dispositivo tiene habilitado al menos un teclado / subtipo en idioma ruso (ru / ru-RU)
@@ -89,6 +91,26 @@ object RussianKeyboardDetector {
      */
     fun warnIfMissingRussianKeyboard(context: Context): Boolean {
         val hasRussian = hasRussianKeyboardEnabled(context)
+        recordAndWarnOnMain(context, hasRussian)
+        return hasRussian
+    }
+
+    /**
+     * Versión suspendida que ejecuta la consulta IPC a `InputMethodManager` fuera del hilo principal
+     * para evitar caídas de fotogramas durante transiciones de navegación.
+     */
+    suspend fun warnIfMissingRussianKeyboardAsync(context: Context): Boolean {
+        val appContext = context.applicationContext
+        val hasRussian = withContext(Dispatchers.IO) {
+            hasRussianKeyboardEnabled(appContext)
+        }
+        withContext(Dispatchers.Main) {
+            recordAndWarnOnMain(appContext, hasRussian)
+        }
+        return hasRussian
+    }
+
+    private fun recordAndWarnOnMain(context: Context, hasRussian: Boolean) {
         lastDetectionResult = hasRussian
         if (!hasRussian) {
             lastWarningShownCount += 1
@@ -99,6 +121,5 @@ object RussianKeyboardDetector {
                 Toast.LENGTH_LONG
             ).show()
         }
-        return hasRussian
     }
 }

@@ -64,6 +64,12 @@ import com.bechma.aprendiendoruso.data.model.LinguisticReference
 val LocalActiveAudioKey = compositionLocalOf<String?> { null }
 
 /**
+ * Indica si el usuario ha activado el audio lento (0.5x) por defecto en Ajustes.
+ * Cuando es `true`, el icono principal de audio reproduce directamente a 0.5x y se oculta el botón adicional de 0.5x.
+ */
+val LocalSlowAudioDefault = compositionLocalOf { false }
+
+/**
  * Línea de texto en ruso con iconos puros (sin fondo ni borde) siempre a la izquierda:
  * [Escuchar 1x] [Escuchar 0.5x] [Traducir] casi pegados.
  * Al pulsar el icono de traducción se revela u oculta el texto en español debajo.
@@ -87,15 +93,18 @@ fun RussianLineWithIcons(
         mutableStateOf(!hideTranslationByDefault)
     }
     val activeAudioKey = LocalActiveAudioKey.current
-    val normalAudioKey = remember(russianText) { RussianAudioEngine.playbackKey(russianText, slow = false) }
+    val slowAudioDefault = LocalSlowAudioDefault.current
+    val primaryAudioKey = remember(russianText, slowAudioDefault) {
+        RussianAudioEngine.playbackKey(russianText, slow = slowAudioDefault)
+    }
     val slowAudioKey = remember(russianText) { RussianAudioEngine.playbackKey(russianText, slow = true) }
-    val isNormalPlaying = activeAudioKey == normalAudioKey
-    val isSlowPlaying = activeAudioKey == slowAudioKey
+    val isPrimaryPlaying = activeAudioKey == primaryAudioKey
+    val isSlowPlaying = !slowAudioDefault && activeAudioKey == slowAudioKey
 
-    val normalScale by animateFloatAsState(if (isNormalPlaying) 1.18f else 1f, label = "normalScale")
+    val normalScale by animateFloatAsState(if (isPrimaryPlaying) 1.18f else 1f, label = "normalScale")
     val slowScale by animateFloatAsState(if (isSlowPlaying) 1.18f else 1f, label = "slowScale")
     val normalBg by animateColorAsState(
-        if (isNormalPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        if (isPrimaryPlaying) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
         label = "normalBg"
     )
     val slowBg by animateColorAsState(
@@ -123,28 +132,30 @@ fun RussianLineWithIcons(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                    contentDescription = "Escuchar 1x",
-                    tint = if (isNormalPlaying) MaterialTheme.colorScheme.primary
+                    contentDescription = if (slowAudioDefault) "Escuchar 0.5x" else "Escuchar 1x",
+                    tint = if (isPrimaryPlaying) MaterialTheme.colorScheme.primary
                     else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp)
                 )
             }
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .scale(slowScale)
-                    .clip(CircleShape)
-                    .background(slowBg)
-                    .clickable(onClick = onPlaySlow),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SlowMotionVideo,
-                    contentDescription = "Escuchar despacio 0.5x",
-                    tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
+            if (!slowAudioDefault) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .scale(slowScale)
+                        .clip(CircleShape)
+                        .background(slowBg)
+                        .clickable(onClick = onPlaySlow),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SlowMotionVideo,
+                        contentDescription = "Escuchar despacio 0.5x",
+                        tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
             if (translation != null && hideTranslationByDefault) {
                 Box(
@@ -211,6 +222,7 @@ fun RussianAudioControls(
     modifier: Modifier = Modifier,
     compact: Boolean = false
 ) {
+    val slowAudioDefault = LocalSlowAudioDefault.current
     val iconSize = if (compact) 20.dp else 22.dp
     val buttonSize = if (compact) 40.dp else 44.dp
     Row(
@@ -225,20 +237,22 @@ fun RussianAudioControls(
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.VolumeUp,
-                contentDescription = "Escuchar en ruso",
+                contentDescription = if (slowAudioDefault) "Escuchar en ruso (0.5x)" else "Escuchar en ruso",
                 modifier = Modifier.size(iconSize)
             )
         }
-        OutlinedIconButton(
-            onClick = onPlaySlow,
-            modifier = Modifier.size(buttonSize),
-            shape = RoundedCornerShape(12.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Filled.SlowMotionVideo,
-                contentDescription = "Escuchar despacio 0.5x",
-                modifier = Modifier.size(iconSize)
-            )
+        if (!slowAudioDefault) {
+            OutlinedIconButton(
+                onClick = onPlaySlow,
+                modifier = Modifier.size(buttonSize),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.SlowMotionVideo,
+                    contentDescription = "Escuchar despacio 0.5x",
+                    modifier = Modifier.size(iconSize)
+                )
+            }
         }
     }
 }

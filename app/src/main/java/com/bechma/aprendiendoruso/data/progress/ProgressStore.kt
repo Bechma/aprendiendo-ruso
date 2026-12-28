@@ -129,6 +129,10 @@ class ProgressStore(private val context: Context) {
         updateProgress { it.copy(hideTranslationsByDefault = !it.hideTranslationsByDefault) }
     }
 
+    suspend fun toggleHideXpGain() {
+        updateProgress { it.copy(hideXpGain = !it.hideXpGain) }
+    }
+
     suspend fun setThemeMode(mode: AppThemeMode) {
         updateProgress { it.copy(themeMode = mode) }
     }

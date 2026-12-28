@@ -31,6 +31,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -238,7 +239,7 @@ private fun OpenDataImportTab(
     val quickQueries = listOf("спасибо", "привет", "дом", "говорить", "нравится", "поезд")
 
     LaunchedEffect(Unit) {
-        RussianKeyboardDetector.warnIfMissingRussianKeyboard(context)
+        RussianKeyboardDetector.warnIfMissingRussianKeyboardAsync(context)
     }
 
     LazyColumn(
@@ -645,14 +646,29 @@ private fun ReferenceCard(
                 shape = RoundedCornerShape(10.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)
             ) {
-                Column(modifier = Modifier.padding(10.dp)) {
-                    Text(
-                        text = "Por qué es útil para hispanohablantes:",
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.height(2.dp))
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Text(
+                            text = "Por qué es útil para hispanohablantes:",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     Text(
                         text = reference.recommendedForSpanishSpeakers,
                         style = MaterialTheme.typography.bodyMedium

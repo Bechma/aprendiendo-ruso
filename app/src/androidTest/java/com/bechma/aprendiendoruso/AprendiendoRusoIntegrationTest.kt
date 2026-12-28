@@ -733,4 +733,80 @@ class AprendiendoRusoIntegrationTest {
         composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeRight() }
         composeRule.onNodeWithText("Arena de Juegos y Retos").assertIsDisplayed()
     }
+
+    @Test
+    fun phoneticHintAndAlphabetOmitRedundantAfiPrefix() {
+        // En Cirílico no debe aparecer el prefijo "AFI:" antes de la transcripción fonética
+        composeRule.onNodeWithText("Cirílico").performClick()
+        assertEquals(0, composeRule.onAllNodesWithText("AFI:", substring = true).fetchSemanticsNodes().size)
+
+        // En Taller de Escritura Cirílica -> Ver pista fonética, la pista no debe prefijar "AFI "
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
+        composeRule.onNodeWithText("Ver pista fonética").performClick()
+
+        composeRule.onNodeWithText("Pronunciación:", substring = true).assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("AFI ", substring = true).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun listeningChallengeKeepsAudioControlsWithoutRevealingWordAtTopAfterAnswering() {
+        // Abrir Retos -> Entrenamiento Auditivo
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onAllNodes(tabContentScrollMatcher).onFirst()
+            .performScrollToNode(hasText("Entrenamiento Auditivo"))
+        composeRule.onNodeWithText("Entrenamiento Auditivo").performClick()
+
+        // Antes de responder: se muestra el aviso de escucha y el icono de audio, sin palabra revelada arriba
+        composeRule.onNodeWithText("Pulsa para escuchar la palabra rusa").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Escuchar en ruso").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodes(hasTestTag("prompt_highlight_ru")).fetchSemanticsNodes().size)
+
+        // Pulsar una opción cualquiera (los botones de opción contienen paréntesis con la traducción)
+        composeRule.onAllNodesWithText("(", substring = true).onFirst().performClick()
+        composeRule.onNodeWithText("Siguiente reto").assertIsDisplayed()
+
+        // Tras responder: sigue mostrándose el icono de escuchar y NO se revela la palabra arriba
+        composeRule.onNodeWithText("Pulsa para escuchar la palabra rusa").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Escuchar en ruso").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodes(hasTestTag("prompt_highlight_ru")).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodes(hasTestTag("prompt_highlight_ipa")).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun sessionSummaryShowsRussianWithoutOpeningExclamationAndSpanishOnSecondLineWithoutParentheses() {
+        // Completar Reto de Voz y Pronunciación (5 preguntas) marcando "Lo pronuncié bien"
+        composeRule.onNodeWithText("Retos").performClick()
+        composeRule.onNodeWithText("Reto de Voz y Pronunciación").performClick()
+
+        repeat(5) { idx ->
+            composeRule.onNodeWithText("Lo pronuncié bien").performScrollTo().performClick()
+            val nextLabel = if (idx == 4) "Ver resumen" else "Siguiente reto"
+            composeRule.onNodeWithText(nextLabel).performScrollTo().performClick()
+        }
+
+        // Verificar pantalla de resumen: ruso sin "¡" en línea 1, español sin paréntesis en línea 2, trofeo y confeti
+        composeRule.onNodeWithTag("summary_confetti").assertIsDisplayed()
+        composeRule.onNodeWithTag("summary_trophy").assertIsDisplayed()
+        assertEquals(
+            "Celebración #1",
+            composeRule.onNodeWithTag("summary_trophy").fetchSemanticsNode()
+                .config[SemanticsProperties.StateDescription]
+        )
+        composeRule.onNodeWithTag("summary_russian_title").assertIsDisplayed()
+        composeRule.onNodeWithText("Молоде́ц!").assertIsDisplayed()
+        composeRule.onNodeWithTag("summary_spanish_subtitle").assertIsDisplayed()
+        composeRule.onNodeWithText("¡Bien hecho!").assertIsDisplayed()
+
+        // Pulsar el trofeo vuelve a reproducir la animación de celebración (confeti + zoom del trofeo)
+        composeRule.onNodeWithTag("summary_trophy").performClick()
+        composeRule.waitUntil(timeoutMillis = 3_000) {
+            composeRule.onNodeWithTag("summary_trophy").fetchSemanticsNode()
+                .config[SemanticsProperties.StateDescription] == "Celebración #2"
+        }
+
+        // No debe aparecer el formato antiguo con "¡" ruso ni paréntesis
+        assertEquals(0, composeRule.onAllNodesWithText("¡Молоде́ц!", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("(¡Bien hecho!)", substring = true).fetchSemanticsNodes().size)
+    }
 }

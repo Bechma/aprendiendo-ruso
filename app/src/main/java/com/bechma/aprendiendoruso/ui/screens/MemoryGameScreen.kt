@@ -150,7 +150,7 @@ fun MemoryGameScreen(
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "¡Отли́чно! Tablero completado",
+                            text = "Отли́чно! Tablero completado",
                             style = MaterialTheme.typography.titleLarge,
                             color = semantic.onSuccessContainer
                         )

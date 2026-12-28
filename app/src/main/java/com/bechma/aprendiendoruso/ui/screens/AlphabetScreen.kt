@@ -269,7 +269,7 @@ private fun SelectedLetterSpotlightCard(
                             color = MaterialTheme.colorScheme.primary
                         )
                         GlossaryText(
-                            text = "AFI: ${letter.ipa}",
+                            text = letter.ipa,
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(

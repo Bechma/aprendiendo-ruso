@@ -4,7 +4,14 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +63,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,10 +73,20 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -87,6 +105,13 @@ import com.bechma.aprendiendoruso.ui.components.RussianLineWithIcons
 import com.bechma.aprendiendoruso.ui.theme.LocalAppSemanticColors
 import com.bechma.aprendiendoruso.ui.viewmodel.ActiveSessionState
 import com.bechma.aprendiendoruso.util.RussianKeyboardDetector
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.sin
+import kotlin.random.Random
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
@@ -249,6 +274,7 @@ fun ChallengeSessionScreen(
                     )
 
                     Card(
+                        modifier = Modifier.testTag("multiple_choice_prompt_card"),
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
@@ -260,10 +286,11 @@ fun ChallengeSessionScreen(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            if (!question.hideWrittenRussianUntilAnswered || answered) {
+                            if (!question.hideWrittenRussianUntilAnswered) {
                                 question.highlightRu?.let { ru ->
                                     Text(
                                         text = ru,
+                                        modifier = Modifier.testTag("prompt_highlight_ru"),
                                         style = MaterialTheme.typography.headlineMedium,
                                         color = MaterialTheme.colorScheme.primary,
                                         textAlign = TextAlign.Center
@@ -272,6 +299,7 @@ fun ChallengeSessionScreen(
                                 question.highlightIpa?.let { ipa ->
                                     Text(
                                         text = ipa,
+                                        modifier = Modifier.testTag("prompt_highlight_ipa"),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -419,7 +447,7 @@ fun ChallengeSessionScreen(
                                         .size(18.dp)
                                 )
                                 GlossaryText(
-                                    text = "Pronunciación: ${question.hintTransliteration} · AFI ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
+                                    text = "Pronunciación: ${question.hintTransliteration} · ${question.hintIpa} · Empieza por «${question.expectedRuPlain.firstOrNull() ?: ""}»",
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     modifier = Modifier.weight(1f)
@@ -871,6 +899,52 @@ fun ChallengeSessionScreen(
     }
 }
 
+private enum class ConfettiShape { RECT, CIRCLE, DIAMOND }
+
+private data class ConfettiParticle(
+    val angleRad: Float,
+    val initialRadiusDp: Float,
+    val maxSpreadDp: Float,
+    val upwardLiftDp: Float,
+    val gravityDp: Float,
+    val swayAmplitudeDp: Float,
+    val swayFrequency: Float,
+    val swayPhase: Float,
+    val widthDp: Float,
+    val heightDp: Float,
+    val initialRotationDeg: Float,
+    val spinDeg: Float,
+    val tumbleSpeed: Float,
+    val colorIndex: Int,
+    val shape: ConfettiShape
+)
+
+private fun buildConfettiParticles(seed: Int, count: Int = 34): List<ConfettiParticle> {
+    val random = Random(seed)
+    val shapes = ConfettiShape.entries
+    return List(count) { index ->
+        val baseAngle = (index.toFloat() / count.toFloat()) * (2f * PI.toFloat())
+        val jitter = (random.nextFloat() - 0.5f) * 0.34f
+        ConfettiParticle(
+            angleRad = baseAngle + jitter,
+            initialRadiusDp = 30f + random.nextFloat() * 14f,
+            maxSpreadDp = 82f + random.nextFloat() * 112f,
+            upwardLiftDp = 18f + random.nextFloat() * 34f,
+            gravityDp = 78f + random.nextFloat() * 64f,
+            swayAmplitudeDp = 4f + random.nextFloat() * 7f,
+            swayFrequency = 5f + random.nextFloat() * 4f,
+            swayPhase = random.nextFloat() * (2f * PI.toFloat()),
+            widthDp = 6.5f + random.nextFloat() * 4.5f,
+            heightDp = 3.5f + random.nextFloat() * 3f,
+            initialRotationDeg = random.nextFloat() * 360f,
+            spinDeg = (if (random.nextBoolean()) 1f else -1f) * (150f + random.nextFloat() * 240f),
+            tumbleSpeed = 6f + random.nextFloat() * 7f,
+            colorIndex = index % 5,
+            shape = shapes[random.nextInt(shapes.size)]
+        )
+    }
+}
+
 @Composable
 private fun SessionSummaryScreen(
     session: ActiveSessionState,
@@ -880,69 +954,242 @@ private fun SessionSummaryScreen(
     val total = (session.correctCount + session.wrongCount).coerceAtLeast(1)
     val accuracy = ((session.correctCount * 100) / total)
     val passed = accuracy >= 60
+    val semantic = LocalAppSemanticColors.current
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    var celebrationTrigger by remember { mutableIntStateOf(1) }
+    val trophyScale = remember { Animatable(1f) }
+    val confettiProgress = remember { Animatable(0f) }
+    var rootOrigin by remember { mutableStateOf(Offset.Zero) }
+    var trophyCenter by remember { mutableStateOf<Offset?>(null) }
+
+    val confettiColors = listOf(
+        semantic.success,
+        MaterialTheme.colorScheme.primary,
+        MaterialTheme.colorScheme.tertiary,
+        MaterialTheme.colorScheme.secondary,
+        Color(0xFFFF8A80)
+    )
+    val particles = remember(celebrationTrigger) {
+        buildConfettiParticles(seed = celebrationTrigger * 97 + 13)
+    }
+
+    LaunchedEffect(celebrationTrigger) {
+        launch {
+            trophyScale.snapTo(1f)
+            trophyScale.animateTo(
+                targetValue = 0.80f,
+                animationSpec = tween(durationMillis = 120, easing = FastOutSlowInEasing)
+            )
+            trophyScale.animateTo(
+                targetValue = 1.16f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            trophyScale.animateTo(
+                targetValue = 1f,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMedium
+                )
+            )
+        }
+        launch {
+            confettiProgress.snapTo(0f)
+            confettiProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(durationMillis = 1_650, easing = LinearEasing)
+            )
+        }
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background
     ) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.tertiaryContainer
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    rootOrigin = coords.positionInRoot()
+                }
         ) {
-            Icon(
-                imageVector = Icons.Filled.EmojiEvents,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.tertiary,
+            Canvas(
                 modifier = Modifier
-                    .padding(20.dp)
-                    .size(56.dp)
-            )
-        }
-        Spacer(Modifier.height(20.dp))
-        Text(
-            text = if (passed) "¡Молоде́ц! (¡Bien hecho!)" else "¡Buen entrenamiento!",
-            style = MaterialTheme.typography.headlineLarge,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = session.title,
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(20.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SummaryStat("Precisión", "$accuracy%", Modifier.weight(1f))
-            SummaryStat("Aciertos", "${session.correctCount}/$total", Modifier.weight(1f))
-            if (!hideXpGain) {
-                SummaryStat("Ganado", "+${session.earnedXp} XP", Modifier.weight(1f))
+                    .fillMaxSize()
+                    .testTag("summary_confetti")
+            ) {
+                val t = confettiProgress.value
+                if (t > 0.001f && t < 0.999f) {
+                    val origin = trophyCenter ?: Offset(size.width / 2f, size.height * 0.34f)
+                    val fadeIn = (t / 0.07f).coerceIn(0f, 1f)
+                    val fadeOut = ((1f - t) / 0.36f).coerceIn(0f, 1f)
+                    val alpha = (fadeIn * fadeOut).coerceIn(0f, 1f)
+                    val burstCurve = 1f - exp(-3.4f * t)
+
+                    particles.forEach { p ->
+                        val radialPx = p.initialRadiusDp.dp.toPx() + p.maxSpreadDp.dp.toPx() * burstCurve
+                        val swayPx = sin(t * p.swayFrequency + p.swayPhase) * p.swayAmplitudeDp.dp.toPx() * t
+                        val dx = cos(p.angleRad) * radialPx + swayPx
+                        val dy = sin(p.angleRad) * radialPx -
+                            p.upwardLiftDp.dp.toPx() * burstCurve +
+                            p.gravityDp.dp.toPx() * t * t
+                        val center = Offset(origin.x + dx, origin.y + dy)
+                        val color = confettiColors[p.colorIndex % confettiColors.size].copy(alpha = alpha)
+
+                        when (p.shape) {
+                            ConfettiShape.CIRCLE -> {
+                                drawCircle(
+                                    color = color,
+                                    radius = (p.widthDp * 0.42f).dp.toPx(),
+                                    center = center
+                                )
+                            }
+                            ConfettiShape.RECT -> {
+                                val w = p.widthDp.dp.toPx()
+                                val tumble = abs(cos(t * p.tumbleSpeed + p.swayPhase)).coerceAtLeast(0.28f)
+                                val h = p.heightDp.dp.toPx() * tumble
+                                rotate(
+                                    degrees = p.initialRotationDeg + p.spinDeg * t,
+                                    pivot = center
+                                ) {
+                                    drawRoundRect(
+                                        color = color,
+                                        topLeft = Offset(center.x - w / 2f, center.y - h / 2f),
+                                        size = Size(w, h),
+                                        cornerRadius = CornerRadius(1.5.dp.toPx(), 1.5.dp.toPx())
+                                    )
+                                }
+                            }
+                            ConfettiShape.DIAMOND -> {
+                                val s = (p.widthDp * 0.72f).dp.toPx()
+                                rotate(
+                                    degrees = 45f + p.initialRotationDeg + p.spinDeg * t,
+                                    pivot = center
+                                ) {
+                                    drawRoundRect(
+                                        color = color,
+                                        topLeft = Offset(center.x - s / 2f, center.y - s / 2f),
+                                        size = Size(s, s),
+                                        cornerRadius = CornerRadius(1.dp.toPx(), 1.dp.toPx())
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             }
-        }
-        Spacer(Modifier.height(16.dp))
-        if (session.unitId != null) {
-            Text(
-                text = if (passed) "Unidad completada: se ha desbloqueado la siguiente etapa de tu ruta."
-                else "Consigue al menos 60% de precisión para desbloquear la siguiente unidad.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center
-            )
-        }
-        Spacer(Modifier.height(24.dp))
-        Button(
-            onClick = onDone,
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(vertical = 14.dp)
-        ) {
-            Text("Continuar aprendiendo", style = MaterialTheme.typography.labelLarge)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    modifier = Modifier
+                        .onGloballyPositioned { coords ->
+                            val rel = coords.positionInRoot() - rootOrigin
+                            trophyCenter = Offset(
+                                x = rel.x + coords.size.width / 2f,
+                                y = rel.y + coords.size.height / 2f
+                            )
+                        }
+                        .graphicsLayer {
+                            scaleX = trophyScale.value
+                            scaleY = trophyScale.value
+                        }
+                        .clip(RoundedCornerShape(24.dp))
+                        .clickable(
+                            role = Role.Button,
+                            onClickLabel = "Repetir celebración"
+                        ) {
+                            celebrationTrigger += 1
+                        }
+                        .semantics {
+                            stateDescription = "Celebración #$celebrationTrigger"
+                        }
+                        .testTag("summary_trophy"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = semantic.successContainer
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.EmojiEvents,
+                        contentDescription = "Repetir celebración del trofeo",
+                        tint = semantic.success,
+                        modifier = Modifier
+                            .padding(20.dp)
+                            .size(56.dp)
+                    )
+                }
+                Spacer(Modifier.height(20.dp))
+                if (passed) {
+                    Text(
+                        text = "Молоде́ц!",
+                        modifier = Modifier.testTag("summary_russian_title"),
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "¡Bien hecho!",
+                        modifier = Modifier.testTag("summary_spanish_subtitle"),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        textAlign = TextAlign.Center
+                    )
+                } else {
+                    Text(
+                        text = "¡Buen entrenamiento!",
+                        style = MaterialTheme.typography.headlineLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    text = session.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(20.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    SummaryStat("Precisión", "$accuracy%", Modifier.weight(1f))
+                    SummaryStat("Aciertos", "${session.correctCount}/$total", Modifier.weight(1f))
+                    if (!hideXpGain) {
+                        SummaryStat("Ganado", "+${session.earnedXp} XP", Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                if (session.unitId != null) {
+                    Text(
+                        text = if (passed) "Unidad completada: se ha desbloqueado la siguiente etapa de tu ruta."
+                        else "Consigue al menos 60% de precisión para desbloquear la siguiente unidad.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
+                Spacer(Modifier.height(24.dp))
+                Button(
+                    onClick = onDone,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp)
+                ) {
+                    Text("Continuar aprendiendo", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

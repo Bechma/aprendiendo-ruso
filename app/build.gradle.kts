@@ -23,8 +23,8 @@ android {
         applicationId = "com.bechma.aprendiendoruso"
         minSdk = 26
         targetSdk = 37
-        versionCode = ciVersionCode ?: 2
-        versionName = ciVersionName ?: "1.1.0"
+        versionCode = ciVersionCode ?: 1
+        versionName = ciVersionName ?: "0.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -37,18 +37,6 @@ android {
                 keyAlias = System.getenv("ANDROID_KEY_ALIAS")
                 keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
             }
-        }
-    }
-
-    flavorDimensions += "env"
-    productFlavors {
-        create("prod") {
-            dimension = "env"
-        }
-        create("dev") {
-            dimension = "env"
-            applicationIdSuffix = ".dev"
-            versionNameSuffix = "-dev"
         }
     }
 
@@ -108,46 +96,40 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-fun registerGrantDebugSecureSettings(flavorName: String, appId: String) {
-    val capFlavor = flavorName.replaceFirstChar { it.uppercaseChar() }
-    val grantTask = tasks.register("grant${capFlavor}DebugSecureSettings") {
-        dependsOn("install${capFlavor}Debug")
-        val adbFileProvider = androidComponents.sdkComponents.adb
-        doLast {
-            val adb = adbFileProvider.get().asFile.absolutePath
-            val devicesProc = ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
-            val devicesOut = devicesProc.inputStream.bufferedReader().readText()
-            devicesProc.waitFor()
+val grantDebugSecureSettings = tasks.register("grantDebugSecureSettings") {
+    dependsOn("installDebug")
+    val adbFileProvider = androidComponents.sdkComponents.adb
+    doLast {
+        val adb = adbFileProvider.get().asFile.absolutePath
+        val devicesProc = ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
+        val devicesOut = devicesProc.inputStream.bufferedReader().readText()
+        devicesProc.waitFor()
 
-            val serials = devicesOut.lineSequence()
-                .drop(1)
-                .map { it.trim() }
-                .filter { it.endsWith("\tdevice") || it.contains(" device") }
-                .map { it.split(Regex("\\s+")).first() }
-                .toList()
+        val serials = devicesOut.lineSequence()
+            .drop(1)
+            .map { it.trim() }
+            .filter { it.endsWith("\tdevice") || it.contains(" device") }
+            .map { it.split(Regex("\\s+")).first() }
+            .toList()
 
-            val permissionsToGrant = listOf(
-                "android.permission.WRITE_SECURE_SETTINGS",
-                "android.permission.RECORD_AUDIO"
-            )
-            for (serial in serials) {
-                for (permission in permissionsToGrant) {
-                    val proc = ProcessBuilder(
-                        adb, "-s", serial, "shell", "pm", "grant",
-                        appId,
-                        permission
-                    ).redirectErrorStream(true).start()
-                    proc.inputStream.bufferedReader().readText()
-                    proc.waitFor()
-                }
+        val permissionsToGrant = listOf(
+            "android.permission.WRITE_SECURE_SETTINGS",
+            "android.permission.RECORD_AUDIO"
+        )
+        for (serial in serials) {
+            for (permission in permissionsToGrant) {
+                val proc = ProcessBuilder(
+                    adb, "-s", serial, "shell", "pm", "grant",
+                    "com.bechma.aprendiendoruso",
+                    permission
+                ).redirectErrorStream(true).start()
+                proc.inputStream.bufferedReader().readText()
+                proc.waitFor()
             }
         }
     }
-
-    tasks.matching { it.name == "connected${capFlavor}DebugAndroidTest" }.configureEach {
-        dependsOn(grantTask)
-    }
 }
 
-registerGrantDebugSecureSettings("prod", "com.bechma.aprendiendoruso")
-registerGrantDebugSecureSettings("dev", "com.bechma.aprendiendoruso.dev")
+tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
+    dependsOn(grantDebugSecureSettings)
+}

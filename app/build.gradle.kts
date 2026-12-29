@@ -4,6 +4,13 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val releaseStoreFile = System.getenv("ANDROID_KEYSTORE_PATH")
+    ?.takeIf { it.isNotBlank() }
+    ?.let { file(it) }
+    ?.takeIf { it.exists() }
+val ciVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
+val ciVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
+
 android {
     namespace = "com.bechma.aprendiendoruso"
     compileSdk {
@@ -16,15 +23,41 @@ android {
         applicationId = "com.bechma.aprendiendoruso"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = ciVersionCode ?: 2
+        versionName = ciVersionName ?: "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (releaseStoreFile != null) {
+            create("release") {
+                storeFile = releaseStoreFile
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    flavorDimensions += "env"
+    productFlavors {
+        create("prod") {
+            dimension = "env"
+        }
+        create("dev") {
+            dimension = "env"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+        }
     }
 
     buildTypes {
         release {
             isMinifyEnabled = false
+            if (releaseStoreFile != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -75,40 +108,46 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.test.manifest)
 }
 
-val grantDebugSecureSettings = tasks.register("grantDebugSecureSettings") {
-    dependsOn("installDebug")
-    val adbFileProvider = androidComponents.sdkComponents.adb
-    doLast {
-        val adb = adbFileProvider.get().asFile.absolutePath
-        val devicesProc = ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
-        val devicesOut = devicesProc.inputStream.bufferedReader().readText()
-        devicesProc.waitFor()
+fun registerGrantDebugSecureSettings(flavorName: String, appId: String) {
+    val capFlavor = flavorName.replaceFirstChar { it.uppercaseChar() }
+    val grantTask = tasks.register("grant${capFlavor}DebugSecureSettings") {
+        dependsOn("install${capFlavor}Debug")
+        val adbFileProvider = androidComponents.sdkComponents.adb
+        doLast {
+            val adb = adbFileProvider.get().asFile.absolutePath
+            val devicesProc = ProcessBuilder(adb, "devices").redirectErrorStream(true).start()
+            val devicesOut = devicesProc.inputStream.bufferedReader().readText()
+            devicesProc.waitFor()
 
-        val serials = devicesOut.lineSequence()
-            .drop(1)
-            .map { it.trim() }
-            .filter { it.endsWith("\tdevice") || it.contains(" device") }
-            .map { it.split(Regex("\\s+")).first() }
-            .toList()
+            val serials = devicesOut.lineSequence()
+                .drop(1)
+                .map { it.trim() }
+                .filter { it.endsWith("\tdevice") || it.contains(" device") }
+                .map { it.split(Regex("\\s+")).first() }
+                .toList()
 
-        val permissionsToGrant = listOf(
-            "android.permission.WRITE_SECURE_SETTINGS",
-            "android.permission.RECORD_AUDIO"
-        )
-        for (serial in serials) {
-            for (permission in permissionsToGrant) {
-                val proc = ProcessBuilder(
-                    adb, "-s", serial, "shell", "pm", "grant",
-                    "com.bechma.aprendiendoruso",
-                    permission
-                ).redirectErrorStream(true).start()
-                proc.inputStream.bufferedReader().readText()
-                proc.waitFor()
+            val permissionsToGrant = listOf(
+                "android.permission.WRITE_SECURE_SETTINGS",
+                "android.permission.RECORD_AUDIO"
+            )
+            for (serial in serials) {
+                for (permission in permissionsToGrant) {
+                    val proc = ProcessBuilder(
+                        adb, "-s", serial, "shell", "pm", "grant",
+                        appId,
+                        permission
+                    ).redirectErrorStream(true).start()
+                    proc.inputStream.bufferedReader().readText()
+                    proc.waitFor()
+                }
             }
         }
     }
+
+    tasks.matching { it.name == "connected${capFlavor}DebugAndroidTest" }.configureEach {
+        dependsOn(grantTask)
+    }
 }
 
-tasks.matching { it.name == "connectedDebugAndroidTest" }.configureEach {
-    dependsOn(grantDebugSecureSettings)
-}
+registerGrantDebugSecureSettings("prod", "com.bechma.aprendiendoruso")
+registerGrantDebugSecureSettings("dev", "com.bechma.aprendiendoruso.dev")

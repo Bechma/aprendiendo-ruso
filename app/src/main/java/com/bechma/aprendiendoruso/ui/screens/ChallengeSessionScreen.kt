@@ -97,6 +97,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import com.bechma.aprendiendoruso.audio.AudioEngineState
+import com.bechma.aprendiendoruso.data.model.ChallengeType
 import com.bechma.aprendiendoruso.domain.ChallengeQuestion
 import com.bechma.aprendiendoruso.domain.CyrillicTextEvaluator
 import com.bechma.aprendiendoruso.ui.components.GlossaryText
@@ -197,17 +198,22 @@ fun ChallengeSessionScreen(
         }
     }
 
-    // Reproducir automáticamente en preguntas de escucha pura o práctica oral
+    // Reproducir automáticamente en preguntas de escucha pura, vocabulario/lectura o práctica oral
+    var autoPlayedForQuestion by remember(question.id) { mutableStateOf(false) }
+
     LaunchedEffect(question.id) {
         onCancelListening()
         onClearAudioMessage()
-        if (question is ChallengeQuestion.MultipleChoice && question.hideWrittenRussianUntilAnswered) {
-            onSpeakRussian(question.audioTextRu, false)
-        } else if (question is ChallengeQuestion.SpeakingPractice) {
-            onSpeakRussian(question.audioTextRu, false)
-        } else if (question is ChallengeQuestion.CyrillicWriting && !warnedMissingKeyboard) {
+        if (question is ChallengeQuestion.CyrillicWriting && !warnedMissingKeyboard) {
             warnedMissingKeyboard = true
             RussianKeyboardDetector.warnIfMissingRussianKeyboardAsync(context)
+        }
+    }
+
+    LaunchedEffect(question.id, audioState.ttsReady) {
+        if (!autoPlayedForQuestion && audioState.ttsReady && shouldAutoPlayQuestionAudio(question)) {
+            autoPlayedForQuestion = true
+            onSpeakRussian(question.audioTextRu, false)
         }
     }
 
@@ -273,48 +279,58 @@ fun ChallengeSessionScreen(
                         style = MaterialTheme.typography.titleLarge
                     )
 
-                    Card(
-                        modifier = Modifier.testTag("multiple_choice_prompt_card"),
-                        shape = RoundedCornerShape(18.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(18.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                    val showPromptAudio = question.audioTextRu.isNotBlank() && question.showAudioBeforeAnswer
+                    val hasPromptCardContent = question.hideWrittenRussianUntilAnswered ||
+                        !question.highlightRu.isNullOrBlank() ||
+                        !question.highlightIpa.isNullOrBlank() ||
+                        showPromptAudio
+
+                    if (hasPromptCardContent) {
+                        Card(
+                            modifier = Modifier.testTag("multiple_choice_prompt_card"),
+                            shape = RoundedCornerShape(18.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.4f))
                         ) {
-                            if (!question.hideWrittenRussianUntilAnswered) {
-                                question.highlightRu?.let { ru ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(18.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (!question.hideWrittenRussianUntilAnswered) {
+                                    question.highlightRu?.takeIf { it.isNotBlank() }?.let { ru ->
+                                        Text(
+                                            text = ru,
+                                            modifier = Modifier.testTag("prompt_highlight_ru"),
+                                            style = MaterialTheme.typography.headlineMedium,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            textAlign = TextAlign.Center
+                                        )
+                                    }
+                                    question.highlightIpa?.takeIf { it.isNotBlank() }?.let { ipa ->
+                                        Text(
+                                            text = ipa,
+                                            modifier = Modifier.testTag("prompt_highlight_ipa"),
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                } else {
                                     Text(
-                                        text = ru,
-                                        modifier = Modifier.testTag("prompt_highlight_ru"),
-                                        style = MaterialTheme.typography.headlineMedium,
-                                        color = MaterialTheme.colorScheme.primary,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
-                                question.highlightIpa?.let { ipa ->
-                                    Text(
-                                        text = ipa,
-                                        modifier = Modifier.testTag("prompt_highlight_ipa"),
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        text = "Pulsa para escuchar la palabra rusa",
+                                        style = MaterialTheme.typography.titleMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
-                            } else {
-                                Text(
-                                    text = "Pulsa para escuchar la palabra rusa",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                if (showPromptAudio) {
+                                    RussianAudioControls(
+                                        onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                                        onPlaySlow = { onSpeakRussian(question.audioTextRu, true) }
+                                    )
+                                }
                             }
-                            RussianAudioControls(
-                                onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
-                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) }
-                            )
                         }
                     }
 
@@ -520,7 +536,7 @@ fun ChallengeSessionScreen(
                     ) {
                         if (selectedIndices.isEmpty()) {
                             Text(
-                                text = "Toca las palabras de abajo en orden para formar la frase...",
+                                text = "Toca las palabras correctas en orden para formar la frase...",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp)
@@ -571,11 +587,11 @@ fun ChallengeSessionScreen(
                                 answered = true
                                 wasCorrect = eval.isMatch
                                 feedbackBannerText = if (eval.isMatch) null
-                                else "Orden correcto: ${question.fullRussianStressed}"
+                                else "Frase correcta: ${question.fullRussianStressed}"
                                 feedbackDetailNote = null
                                 onSubmitAnswer(question, eval.isMatch)
                             },
-                            enabled = selectedIndices.size == question.expectedTokens.size,
+                            enabled = selectedIndices.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(14.dp),
                             contentPadding = PaddingValues(vertical = 14.dp)
@@ -868,6 +884,24 @@ fun ChallengeSessionScreen(
                             )
                         }
 
+                        if (question is ChallengeQuestion.MultipleChoice &&
+                            !question.showAudioBeforeAnswer &&
+                            question.audioTextRu.isNotBlank()
+                        ) {
+                            RussianLineWithIcons(
+                                russianText = question.audioTextRu,
+                                onPlayNormal = { onSpeakRussian(question.audioTextRu, false) },
+                                onPlaySlow = { onSpeakRussian(question.audioTextRu, true) },
+                                modifier = Modifier.testTag("feedback_grammar_audio"),
+                                resetKey = "feedback_audio_${question.id}",
+                                hideTranslationByDefault = false,
+                                russianTextStyle = MaterialTheme.typography.titleMedium,
+                                russianColor = panelContent,
+                                iconTint = panelContent,
+                                secondaryIconTint = panelContent.copy(alpha = 0.85f)
+                            )
+                        }
+
                         if (question.explanationEs.isNotBlank()) {
                             GlossaryText(
                                 text = question.explanationEs,
@@ -896,6 +930,18 @@ fun ChallengeSessionScreen(
 
             Spacer(Modifier.height(16.dp))
         }
+    }
+}
+
+internal fun shouldAutoPlayQuestionAudio(question: ChallengeQuestion): Boolean {
+    if (question.audioTextRu.isBlank()) return false
+    return when (question) {
+        is ChallengeQuestion.MultipleChoice ->
+            question.hideWrittenRussianUntilAnswered ||
+                question.type == ChallengeType.TRANSLATION_CHOICE
+        is ChallengeQuestion.SpeakingPractice -> true
+        is ChallengeQuestion.CyrillicWriting,
+        is ChallengeQuestion.SentenceBuilder -> false
     }
 }
 

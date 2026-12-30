@@ -155,7 +155,7 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc1_1", unitId = "u1_cyrillic_friends",
                     promptEs = "¿Cómo se pronuncia la 'о' en la palabra 'коме́та' (donde el acento recae en 'е')?",
-                    russianTemplate = "коме́та → [k___ˈmʲetə]",
+                    russianTemplate = "",
                     correctAnswer = "Como una 'a' breve (ákaniye)",
                     distractors = listOf("Como una 'o' larga y fuerte", "Es muda y no se pronuncia", "Como una 'u'"),
                     explanationEs = "Por la regla del ákaniye, toda 'о' no acentuada se pronuncia como una 'a' breve [ɐ]/[ə].",
@@ -175,7 +175,7 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc1_3", unitId = "u1_cyrillic_friends",
                     promptEs = "¿Qué palabra cirílica corresponde a «gato»?",
-                    russianTemplate = "gato = ___",
+                    russianTemplate = "",
                     correctAnswer = "кот",
                     distractors = listOf("кто", "там", "так"),
                     explanationEs = "к (k) + о (o) + т (t) = кот [kot]. ¡Cuidado con invertir las letras con 'кто' (quién)!",
@@ -318,17 +318,17 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc2_1", unitId = "u2_cyrillic_false_friends",
                     promptEs = "¿Qué sonido representa la letra cirílica 'Н' en palabras como 'нет' o 'нос'?",
-                    russianTemplate = "Н → ___",
+                    russianTemplate = "",
                     correctAnswer = "N (como en 'nube')",
                     distractors = listOf("H muda", "I vocal", "P"),
                     explanationEs = "'Н' es un falso amigo clásico: parece una H pero siempre suena como 'N'.",
-                    audioPhraseRu = "нет",
+                    audioPhraseRu = "",
                     sourceIds = alphaRefs
                 ),
                 GrammarChallengeSpec(
                     id = "gc2_2", unitId = "u2_cyrillic_false_friends",
-                    promptEs = "Si lees 'РЕСТОРАН' en un cartel en Rusia, ¿qué significa?",
-                    russianTemplate = "РЕСТОРАН = ___",
+                    promptEs = "Si lees este cartel en Rusia, ¿qué significa?",
+                    russianTemplate = "РЕСТОРАН",
                     correctAnswer = "Restaurante",
                     distractors = listOf("Estación de tren", "Farmacia", "Biblioteca"),
                     explanationEs = "Р(r) Е(e) С(s) Т(t) О(o) Р(r) А(a) Н(n) → restorán.",
@@ -338,7 +338,7 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc2_3", unitId = "u2_cyrillic_false_friends",
                     promptEs = "¿Cómo se pronuncia realmente la consonante final de 'друг' (amigo)?",
-                    russianTemplate = "друг → [dru___]",
+                    russianTemplate = "",
                     correctAnswer = "k (ensordecimiento final)",
                     distractors = listOf("g fuerte", "j española", "No se pronuncia"),
                     explanationEs = "En ruso las consonantes sonoras al final de palabra se ensordecen: г → [k], д → [t], б → [p].",
@@ -479,31 +479,32 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc3_1", unitId = "u3_cyrillic_complete",
                     promptEs = "¿Qué vocal del ruso lleva SIEMPRE el acento tónico de la palabra?",
-                    russianTemplate = "Siempre tónica: ___",
+                    russianTemplate = "",
                     correctAnswer = "Ё ё",
                     distractors = listOf("О о", "Ы ы", "Э э"),
                     explanationEs = "En palabras nativas rusas, 'ё' es siempre la sílaba acentuada (всё, живёшь, моё).",
-                    audioPhraseRu = "всё хорошо",
+                    audioPhraseRu = "",
                     sourceIds = listOf(ReferenceRegistry.GRAMOTA_RU, ReferenceRegistry.WIKIPEDIA_ALPHABET)
                 ),
                 GrammarChallengeSpec(
                     id = "gc3_2", unitId = "u3_cyrillic_complete",
                     promptEs = "¿Cuál es la función del signo blando 'Ь' en palabras como 'мать' o 'жизнь'?",
-                    russianTemplate = "Ь (мя́гкий знак) = ___",
+                    russianTemplate = "",
                     correctAnswer = "Suaviza (palataliza) la consonante anterior",
                     distractors = listOf("Se pronuncia como una 'i' larga", "Convierte la palabra en plural", "Alarga la vocal siguiente"),
                     explanationEs = "El signo blando no tiene sonido propio: indica que la consonante anterior se pronuncia con la lengua elevada al paladar.",
-                    audioPhraseRu = "жизнь",
+                    audioPhraseRu = "",
                     sourceIds = alphaRefs
                 ),
                 GrammarChallengeSpec(
                     id = "gc3_3", unitId = "u3_cyrillic_complete",
-                    promptEs = "Ordena el significado correcto de la frase «Всё хорошо́»:",
-                    russianTemplate = "Всё хорошо́ = ___",
+                    promptEs = "Elige el significado correcto de esta frase rusa:",
+                    russianTemplate = "Всё хорошо́",
                     correctAnswer = "Todo está bien",
                     distractors = listOf("Todos están aquí", "Buenos días", "Hasta pronto"),
                     explanationEs = "'Всё' = todo, 'хорошо́' = bien. Recuerda que 'все' (sin puntos) significa 'todos'.",
                     audioPhraseRu = "Всё хорошо",
+                    showAudioBeforeAnswer = true,
                     sourceIds = a1LexRefs
                 )
             ),
@@ -825,7 +826,7 @@ object CurriculumUnitsPart1 {
                 GrammarChallengeSpec(
                     id = "gc5_3", unitId = "u5_gender_possessives",
                     promptEs = "¿Cuál es el plural correcto de 'кни́га' (libro) aplicando la regla de las 7 letras?",
-                    russianTemplate = "кни́га → ___",
+                    russianTemplate = "",
                     correctAnswer = "кни́ги",
                     acceptedAnswers = listOf("книги"),
                     distractors = listOf("кни́гы", "кни́гас", "кни́ге"),

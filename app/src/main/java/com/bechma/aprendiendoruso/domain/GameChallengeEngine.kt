@@ -2,7 +2,9 @@ package com.bechma.aprendiendoruso.domain
 
 import com.bechma.aprendiendoruso.data.curriculum.CurriculumRepository
 import com.bechma.aprendiendoruso.data.curriculum.ReferenceRegistry
+import com.bechma.aprendiendoruso.data.model.CefrLevel
 import com.bechma.aprendiendoruso.data.model.ChallengeType
+import com.bechma.aprendiendoruso.data.model.GrammarChallengeSpec
 import com.bechma.aprendiendoruso.data.model.ImportedOpenEntry
 import com.bechma.aprendiendoruso.data.model.LearningUnit
 import com.bechma.aprendiendoruso.data.model.UserProgress
@@ -33,6 +35,7 @@ sealed interface ChallengeQuestion {
         val options: List<String>,
         val correctOption: String,
         override val audioTextRu: String,
+        val showAudioBeforeAnswer: Boolean = true,
         override val explanationEs: String,
         override val sourceIds: List<String>,
         override val feedbackExampleRu: String? = null,
@@ -62,6 +65,7 @@ sealed interface ChallengeQuestion {
         override val trackedItemId: String?,
         val promptSpanishSentence: String,
         val expectedTokens: List<String>,
+        val distractorTokens: List<String> = emptyList(),
         val scrambledTokens: List<String>,
         val fullRussianStressed: String,
         override val audioTextRu: String,
@@ -134,28 +138,22 @@ object GameChallengeEngine {
 
         // 3. Duelo gramatical (hasta 2 preguntas específicas de la unidad)
         unit.grammarChallenges.shuffled(random).take(2).forEach { gc ->
-            questions += ChallengeQuestion.MultipleChoice(
-                id = "mc_${gc.id}",
-                type = ChallengeType.GRAMMAR_DUEL,
-                trackedItemId = null,
-                promptEs = gc.promptEs,
-                highlightRu = gc.russianTemplate,
-                highlightIpa = null,
-                hideWrittenRussianUntilAnswered = false,
-                options = (listOf(gc.correctAnswer) + gc.distractors).shuffled(random),
-                correctOption = gc.correctAnswer,
-                audioTextRu = gc.audioPhraseRu,
-                explanationEs = gc.explanationEs,
-                sourceIds = gc.sourceIds
-            )
+            questions += createGrammarQuestion(id = "mc_${gc.id}", gc = gc, random = random)
         }
 
-        // 4. Constructor de frases (1 pregunta con frase real en cirílico)
+        // 4. Constructor de frases (1 pregunta con frase real en cirílico + palabras impostoras según dificultad)
         val sentenceCandidate = vocab.firstOrNull {
-            tokenizeSentence(it.exampleRuPlain).size in 2..5
+            tokenizeSentence(it.exampleRuPlain).size in 2..6
         }
         if (sentenceCandidate != null) {
-            questions += createSentenceBuilderQuestion(sentenceCandidate, random)
+            val seenUnits = CurriculumRepository.units.filter { it.order <= unit.order }
+            questions += createSentenceBuilderQuestion(
+                item = sentenceCandidate,
+                preferredUnits = listOf(unit),
+                seenUnits = seenUnits,
+                level = unit.level,
+                random = random
+            )
         }
 
         // 5. Escritura cirílica (1 pregunta para practicar teclado ruso)
@@ -203,26 +201,27 @@ object GameChallengeEngine {
             ChallengeType.SENTENCE_BUILDER -> vocabPool
                 .filter { tokenizeSentence(it.exampleRuPlain).size in 2..6 }
                 .take(5)
-                .map { createSentenceBuilderQuestion(it, random) }
+                .map { item ->
+                    val itemUnit = CurriculumRepository.getUnit(item.unitId)
+                    val unitSeen = if (itemUnit != null) {
+                        CurriculumRepository.units.filter { it.order <= itemUnit.order }
+                    } else {
+                        unlockedUnits
+                    }
+                    createSentenceBuilderQuestion(
+                        item = item,
+                        preferredUnits = listOfNotNull(itemUnit).ifEmpty { unlockedUnits },
+                        seenUnits = unitSeen,
+                        level = itemUnit?.level,
+                        random = random
+                    )
+                }
             ChallengeType.GRAMMAR_DUEL -> unlockedUnits
                 .flatMap { it.grammarChallenges }
                 .shuffled(random)
                 .take(6)
                 .map { gc ->
-                    ChallengeQuestion.MultipleChoice(
-                        id = "arena_${gc.id}",
-                        type = ChallengeType.GRAMMAR_DUEL,
-                        trackedItemId = null,
-                        promptEs = gc.promptEs,
-                        highlightRu = gc.russianTemplate,
-                        highlightIpa = null,
-                        hideWrittenRussianUntilAnswered = false,
-                        options = (listOf(gc.correctAnswer) + gc.distractors).shuffled(random),
-                        correctOption = gc.correctAnswer,
-                        audioTextRu = gc.audioPhraseRu,
-                        explanationEs = gc.explanationEs,
-                        sourceIds = gc.sourceIds
-                    )
+                    createGrammarQuestion(id = "arena_${gc.id}", gc = gc, random = random)
                 }
             ChallengeType.SPEAKING_PRACTICE -> vocabPool.take(5).map {
                 createSpeakingQuestion(it)
@@ -320,12 +319,28 @@ object GameChallengeEngine {
                     } else {
                         val tokens = tokenizeSentence(entry.russianPlain)
                         if (tokens.size in 2..6) {
-                            val scrambled = tokens.shuffled(random).let { if (it == tokens) it.reversed() else it }
+                            val importedTokens = entries.flatMap { e ->
+                                tokenizeSentence(e.russianPlain).mapIndexed { i, tok ->
+                                    if (i == 0) tok.lowercase() else tok
+                                }
+                            }
+                            val fallbackTokens = extractUnitCandidateTokens(CurriculumRepository.units)
+                            val distractorCount = sentenceDistractorCount(tokens, level = null)
+                            val distractors = pickSentenceDistractors(
+                                expectedTokens = tokens,
+                                preferredTokens = importedTokens,
+                                fallbackTokens = fallbackTokens,
+                                curatedLookalikes = RussianLookalikeLexicon.candidatesFor(tokens, allowedCyrillicLetters = null),
+                                count = distractorCount,
+                                random = random
+                            )
+                            val scrambled = shuffleSentenceTokens(tokens, distractors, random)
                             ChallengeQuestion.SentenceBuilder(
                                 id = "imp_sb_${entry.id}",
                                 trackedItemId = entry.id,
                                 promptSpanishSentence = entry.translation,
                                 expectedTokens = tokens,
+                                distractorTokens = distractors,
                                 scrambledTokens = scrambled,
                                 fullRussianStressed = entry.russianStressed,
                                 audioTextRu = entry.russianPlain,
@@ -410,6 +425,27 @@ object GameChallengeEngine {
         return cards.shuffled(random)
     }
 
+    private fun createGrammarQuestion(
+        id: String,
+        gc: GrammarChallengeSpec,
+        random: Random
+    ): ChallengeQuestion.MultipleChoice =
+        ChallengeQuestion.MultipleChoice(
+            id = id,
+            type = ChallengeType.GRAMMAR_DUEL,
+            trackedItemId = null,
+            promptEs = gc.promptEs,
+            highlightRu = gc.russianTemplate.ifBlank { null },
+            highlightIpa = null,
+            hideWrittenRussianUntilAnswered = false,
+            options = (listOf(gc.correctAnswer) + gc.distractors).shuffled(random),
+            correctOption = gc.correctAnswer,
+            audioTextRu = gc.audioPhraseRu,
+            showAudioBeforeAnswer = gc.showAudioBeforeAnswer,
+            explanationEs = gc.explanationEs,
+            sourceIds = gc.sourceIds
+        )
+
     private fun createTranslationQuestion(
         item: VocabItem,
         pool: List<VocabItem>,
@@ -489,27 +525,359 @@ object GameChallengeEngine {
 
     private fun createSentenceBuilderQuestion(
         item: VocabItem,
+        preferredUnits: List<LearningUnit>,
+        seenUnits: List<LearningUnit>,
+        level: CefrLevel? = null,
         random: Random
     ): ChallengeQuestion.SentenceBuilder {
         val tokens = tokenizeSentence(item.exampleRuPlain)
-        val scrambled = if (tokens.size > 1) {
-            var attempt = tokens.shuffled(random)
-            if (attempt == tokens) attempt = tokens.reversed()
-            attempt
+        val seenTokens = extractUnitCandidateTokens(seenUnits)
+        val preferredTokens = extractUnitCandidateTokens(preferredUnits)
+        // En las unidades iniciales del alfabeto (antes de completar las 33 letras en la U3),
+        // limitamos los parónimos a letras cirílicas ya introducidas.
+        val maxSeenOrder = seenUnits.maxOfOrNull { it.order } ?: Int.MAX_VALUE
+        val allowedLetters = if (maxSeenOrder < 3) {
+            extractSeenCyrillicLetters(seenTokens + tokens)
         } else {
-            tokens
+            null
         }
+        val curatedLookalikes = RussianLookalikeLexicon.candidatesFor(
+            expectedTokens = tokens,
+            allowedCyrillicLetters = allowedLetters
+        )
+        val distractorCount = sentenceDistractorCount(tokens, level)
+        val distractors = pickSentenceDistractors(
+            expectedTokens = tokens,
+            preferredTokens = preferredTokens,
+            fallbackTokens = seenTokens,
+            curatedLookalikes = curatedLookalikes,
+            count = distractorCount,
+            random = random
+        )
+        val scrambled = shuffleSentenceTokens(tokens, distractors, random)
         return ChallengeQuestion.SentenceBuilder(
             id = "sb_${item.id}",
             trackedItemId = item.id,
             promptSpanishSentence = item.exampleEs,
             expectedTokens = tokens,
+            distractorTokens = distractors,
             scrambledTokens = scrambled,
             fullRussianStressed = item.exampleRuStressed,
             audioTextRu = item.exampleRuPlain,
             explanationEs = item.grammarNote,
             sourceIds = item.sourceIds
         )
+    }
+
+    /**
+     * Determina cuántas palabras distractoras añadir según la dificultad de la frase
+     * (longitud, complejidad media de las palabras y nivel CEFR cuando aplica):
+     * - Fácil (2 palabras cortas / A0): 1 palabra distractora
+     * - Media (3-4 palabras o 2 palabras largas A1+): 2 palabras distractoras
+     * - Difícil (5-6 palabras o 4 palabras en A1+/A2): 3 palabras distractoras
+     */
+    internal fun sentenceDistractorCount(
+        expectedTokens: List<String>,
+        level: CefrLevel? = null
+    ): Int {
+        val wordCount = expectedTokens.size
+        val avgWordLen = expectedTokens
+            .map { normalizeTokenKey(it).length }
+            .average()
+            .takeIf { !it.isNaN() } ?: 0.0
+        val levelWeight = when (level) {
+            CefrLevel.A0 -> 0
+            CefrLevel.A1 -> 1
+            CefrLevel.A1_PLUS -> 2
+            CefrLevel.A2 -> 2
+            null -> if (avgWordLen >= 5.5) 1 else 0
+        }
+        return when {
+            wordCount >= 5 || (wordCount == 4 && levelWeight >= 2) -> 3
+            wordCount >= 3 || (wordCount == 2 && levelWeight >= 1 && avgWordLen >= 5.0) -> 2
+            else -> 1
+        }
+    }
+
+    internal fun extractSeenCyrillicLetters(tokens: List<String>): Set<Char> =
+        tokens.asSequence()
+            .flatMap { normalizeTokenKey(it).asSequence() }
+            .filter { it in 'а'..'я' }
+            .toSet()
+
+    internal fun extractUnitCandidateTokens(units: List<LearningUnit>): List<String> {
+        val vocabTokens = extractCandidateTokens(units.flatMap { it.vocabItems })
+        val properNounKeys = vocabTokens
+            .filter { it.firstOrNull()?.isUpperCase() == true }
+            .map { normalizeTokenKey(it) }
+            .toMutableSet()
+
+        val grammarTokens = mutableListOf<String>()
+        units.forEach { unit ->
+            unit.grammarChallenges.forEach { gc ->
+                val phraseTokens = tokenizeSentence(gc.audioPhraseRu)
+                phraseTokens.drop(1).forEach { tok ->
+                    if (tok.firstOrNull()?.isUpperCase() == true) {
+                        properNounKeys += normalizeTokenKey(tok)
+                    }
+                }
+                phraseTokens.forEachIndexed { idx, tok ->
+                    val key = normalizeTokenKey(tok)
+                    if (isPureCyrillicWord(key)) {
+                        grammarTokens += if (idx == 0 && key !in properNounKeys) tok.lowercase() else tok
+                    }
+                }
+                val answerTokens = tokenizeSentence(gc.correctAnswer)
+                if (answerTokens.size == 1) {
+                    val tok = answerTokens.first()
+                    val key = normalizeTokenKey(tok)
+                    if (isPureCyrillicWord(key)) {
+                        grammarTokens += if (key in properNounKeys) tok else tok.lowercase()
+                    }
+                }
+            }
+        }
+        return vocabTokens + grammarTokens
+    }
+
+    private fun isPureCyrillicWord(normalizedKey: String): Boolean =
+        normalizedKey.isNotBlank() &&
+            normalizedKey.any { it in 'а'..'я' } &&
+            normalizedKey.all { it in 'а'..'я' || it == '-' }
+
+    private fun shuffleSentenceTokens(
+        expectedTokens: List<String>,
+        distractorTokens: List<String>,
+        random: Random
+    ): List<String> {
+        val combined = expectedTokens + distractorTokens
+        if (combined.size <= 1) return combined
+        var attempt = combined.shuffled(random)
+        if (attempt.take(expectedTokens.size) == expectedTokens) {
+            attempt = attempt.reversed()
+        }
+        return attempt
+    }
+
+    internal fun extractCandidateTokens(vocabItems: List<VocabItem>): List<String> {
+        // Detectamos nombres propios (palabras que aparecen con mayúscula en vocabulario base o en mitad de una frase)
+        val properNounKeys = mutableSetOf<String>()
+        vocabItems.forEach { item ->
+            tokenizeSentence(item.russianPlain.replace("/", " ")).forEach { token ->
+                if (token.firstOrNull()?.isUpperCase() == true) {
+                    properNounKeys += normalizeTokenKey(token)
+                }
+            }
+            tokenizeSentence(item.exampleRuPlain).drop(1).forEach { token ->
+                if (token.firstOrNull()?.isUpperCase() == true) {
+                    properNounKeys += normalizeTokenKey(token)
+                }
+            }
+        }
+
+        val tokens = mutableListOf<String>()
+        vocabItems.forEach { item ->
+            tokenizeSentence(item.russianPlain.replace("/", " ")).forEach { token ->
+                val key = normalizeTokenKey(token)
+                if (isPureCyrillicWord(key)) {
+                    tokens += if (key in properNounKeys) token else token.lowercase()
+                }
+            }
+            tokenizeSentence(item.exampleRuPlain).forEachIndexed { idx, token ->
+                val key = normalizeTokenKey(token)
+                if (isPureCyrillicWord(key)) {
+                    val normalizedCase = if (idx == 0 && key !in properNounKeys) {
+                        token.lowercase()
+                    } else {
+                        token
+                    }
+                    tokens += normalizedCase
+                }
+            }
+        }
+        return tokens
+    }
+
+    internal fun pickSentenceDistractors(
+        expectedTokens: List<String>,
+        preferredTokens: List<String>,
+        fallbackTokens: List<String>,
+        curatedLookalikes: List<String> = emptyList(),
+        count: Int = 2,
+        random: Random = Random.Default
+    ): List<String> {
+        if (count <= 0) return emptyList()
+        val expectedKeys = expectedTokens.map { normalizeTokenKey(it) }.toSet()
+        val preferredKeys = preferredTokens.map { normalizeTokenKey(it) }.toSet()
+        val curatedKeys = curatedLookalikes.map { normalizeTokenKey(it) }.toSet()
+
+        // Conservamos un único representante por clave normalizada (priorizando parónimos y vocabulario de la unidad)
+        val candidateByKey = LinkedHashMap<String, String>()
+        (curatedLookalikes + preferredTokens + fallbackTokens).forEach { raw ->
+            val cleaned = raw.trim()
+            val key = normalizeTokenKey(cleaned)
+            if (isPureCyrillicWord(key) &&
+                key !in expectedKeys &&
+                !candidateByKey.containsKey(key)
+            ) {
+                candidateByKey[key] = cleaned
+            }
+        }
+        if (candidateByKey.isEmpty()) return emptyList()
+
+        data class ScoredCandidate(
+            val display: String,
+            val bestTargetIdx: Int,
+            val score: Double
+        )
+
+        val scored = candidateByKey.entries.map { (key, display) ->
+            var bestIdx = 0
+            var bestSim = -1.0
+            expectedTokens.forEachIndexed { idx, target ->
+                val sim = russianPhoneticSimilarity(display, target)
+                if (sim > bestSim) {
+                    bestSim = sim
+                    bestIdx = idx
+                }
+            }
+            val curatedBonus = if (key in curatedKeys) 0.16 else 0.0
+            val preferredBonus = if (key in preferredKeys) 0.10 else 0.0
+            ScoredCandidate(
+                display = display,
+                bestTargetIdx = bestIdx,
+                score = bestSim + curatedBonus + preferredBonus
+            )
+        }.sortedByDescending { it.score }
+
+        // Elegimos distractores muy parecidos procurando cubrir palabras distintas de la frase
+        val picked = mutableListOf<String>()
+        val coveredTargetIndices = mutableSetOf<Int>()
+        val remaining = scored.toMutableList()
+
+        while (picked.size < count && remaining.isNotEmpty()) {
+            val uncovered = remaining.filter { it.bestTargetIdx !in coveredTargetIndices }
+            val pool = if (uncovered.isNotEmpty() && uncovered.first().score >= remaining.first().score - 0.20) {
+                uncovered
+            } else {
+                remaining
+            }
+            val windowSize = minOf(pool.size, if (picked.isEmpty()) 3 else 4)
+            val chosen = pool[random.nextInt(windowSize)]
+            picked += chosen.display
+            coveredTargetIndices += chosen.bestTargetIdx
+            remaining.remove(chosen)
+        }
+        return picked
+    }
+
+    internal fun normalizeTokenKey(token: String): String =
+        CyrillicTextEvaluator.stripStressMarks(token)
+            .lowercase()
+            .replace('ё', 'е')
+            .trim()
+
+    /**
+     * Calcula la similitud combinada fonética y ortográfica/visual entre dos palabras rusas en [0.0, 1.0].
+     * Combina:
+     * - Similitud fonética: ákaniye (о/а), ensordecimiento (г/к, д/т, б/п, в/ф, ж/ш, з/с, ц/с), signos mudos.
+     * - Similitud ortográfica y visual: Damerau-Levenshtein (detecta transposiciones como кот/кто),
+     *   letras visualmente próximas (ш/щ, и/й, б/в, з/э, д/л) y coincidencias de inicio/terminación.
+     */
+    internal fun russianPhoneticSimilarity(wordA: String, wordB: String): Double {
+        val rawA = normalizeTokenKey(wordA)
+        val rawB = normalizeTokenKey(wordB)
+        if (rawA.isBlank() || rawB.isBlank()) return 0.0
+        if (rawA == rawB) return 1.0
+
+        val phonA = phoneticSkeleton(rawA)
+        val phonB = phoneticSkeleton(rawB)
+        val visA = visualSkeleton(rawA)
+        val visB = visualSkeleton(rawB)
+
+        val phonSim = normalizedDamerauSimilarity(phonA, phonB)
+        val rawSim = normalizedDamerauSimilarity(rawA, rawB)
+        val visSim = normalizedDamerauSimilarity(visA, visB)
+        val orthoSim = maxOf(rawSim, visSim * 0.95)
+
+        val sameStartBonus = if (rawA.firstOrNull() == rawB.firstOrNull()) {
+            0.12
+        } else if (phonA.firstOrNull() != null && phonA.firstOrNull() == phonB.firstOrNull()) {
+            0.09
+        } else {
+            0.0
+        }
+        val sameEndBonus = when {
+            rawA.length >= 2 && rawB.length >= 2 && rawA.takeLast(2) == rawB.takeLast(2) -> 0.12
+            phonA.lastOrNull() != null && phonA.lastOrNull() == phonB.lastOrNull() -> 0.06
+            else -> 0.0
+        }
+        val core = maxOf(phonSim, orthoSim) * 0.55 + ((phonSim + orthoSim) / 2.0) * 0.30
+        return (core + sameStartBonus + sameEndBonus).coerceIn(0.0, 1.0)
+    }
+
+    private fun phoneticSkeleton(normalizedLower: String): String {
+        val sb = StringBuilder(normalizedLower.length)
+        for (ch in normalizedLower) {
+            when (ch) {
+                'о' -> sb.append('а')
+                'э', 'я' -> sb.append('е')
+                'ы', 'й' -> sb.append('и')
+                'ю' -> sb.append('у')
+                'б' -> sb.append('п')
+                'в' -> sb.append('ф')
+                'г' -> sb.append('к')
+                'д' -> sb.append('т')
+                'ж', 'щ', 'ч' -> sb.append('ш')
+                'з', 'ц' -> sb.append('с')
+                'ь', 'ъ' -> Unit
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    private fun visualSkeleton(normalizedLower: String): String {
+        val sb = StringBuilder(normalizedLower.length)
+        for (ch in normalizedLower) {
+            when (ch) {
+                'щ', 'ц' -> sb.append('ш')
+                'й' -> sb.append('и')
+                'ъ' -> sb.append('ь')
+                'э' -> sb.append('з')
+                'б' -> sb.append('в')
+                'д' -> sb.append('л')
+                else -> sb.append(ch)
+            }
+        }
+        return sb.toString()
+    }
+
+    /**
+     * Similitud normalizada basada en distancia de Damerau-Levenshtein (Optimal String Alignment),
+     * que trata las transposiciones adyacentes (p. ej. кот ↔ кто) como coste 1.
+     */
+    private fun normalizedDamerauSimilarity(a: String, b: String): Double {
+        val maxLen = maxOf(a.length, b.length)
+        if (maxLen == 0) return 1.0
+        val dp = Array(a.length + 1) { IntArray(b.length + 1) }
+        for (i in 0..a.length) dp[i][0] = i
+        for (j in 0..b.length) dp[0][j] = j
+        for (i in 1..a.length) {
+            for (j in 1..b.length) {
+                val cost = if (a[i - 1] == b[j - 1]) 0 else 1
+                var best = minOf(
+                    dp[i - 1][j] + 1,
+                    dp[i][j - 1] + 1,
+                    dp[i - 1][j - 1] + cost
+                )
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) {
+                    best = minOf(best, dp[i - 2][j - 2] + 1)
+                }
+                dp[i][j] = best
+            }
+        }
+        return 1.0 - (dp[a.length][b.length].toDouble() / maxLen.toDouble())
     }
 
     private fun createSpeakingQuestion(item: VocabItem): ChallengeQuestion.SpeakingPractice {

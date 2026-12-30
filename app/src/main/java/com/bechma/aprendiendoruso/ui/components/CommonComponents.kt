@@ -87,6 +87,8 @@ fun RussianLineWithIcons(
     russianTextStyle: TextStyle = MaterialTheme.typography.bodyLarge,
     russianColor: Color = MaterialTheme.colorScheme.onSurface,
     translationTextStyle: TextStyle = MaterialTheme.typography.bodyMedium,
+    iconTint: Color = MaterialTheme.colorScheme.primary,
+    secondaryIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     trailingContent: (@Composable () -> Unit)? = null
 ) {
     var revealed by remember(resetKey, hideTranslationByDefault) {
@@ -133,8 +135,7 @@ fun RussianLineWithIcons(
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.VolumeUp,
                     contentDescription = if (slowAudioDefault) "Escuchar 0.5x" else "Escuchar 1x",
-                    tint = if (isPrimaryPlaying) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                    tint = if (isPrimaryPlaying) iconTint else iconTint.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -151,8 +152,7 @@ fun RussianLineWithIcons(
                     Icon(
                         imageVector = Icons.Filled.SlowMotionVideo,
                         contentDescription = "Escuchar despacio 0.5x",
-                        tint = if (isSlowPlaying) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (isSlowPlaying) iconTint else secondaryIconTint,
                         modifier = Modifier.size(20.dp)
                     )
                 }
@@ -168,8 +168,7 @@ fun RussianLineWithIcons(
                     Icon(
                         imageVector = Icons.Filled.Translate,
                         contentDescription = if (revealed) "Ocultar traducción" else "Mostrar traducción",
-                        tint = if (revealed) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = if (revealed) iconTint else secondaryIconTint,
                         modifier = Modifier.size(19.dp)
                     )
                 }

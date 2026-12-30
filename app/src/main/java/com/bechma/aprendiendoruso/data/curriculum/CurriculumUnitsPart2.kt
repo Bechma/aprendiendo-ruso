@@ -897,7 +897,7 @@ object CurriculumUnitsPart2 {
                 GrammarChallengeSpec(
                     id = "gc10_4", unitId = "u10_past_future_aspect",
                     promptEs = "¿Cómo se pronuncia la letra 'г' en la palabra 'сего́дня' (hoy)?",
-                    russianTemplate = "сего́дня → [sʲɪˈ___odʲnʲə]",
+                    russianTemplate = "",
                     correctAnswer = "Como una 'v' [v] (sivódnia)",
                     distractors = listOf("Como una 'g' de gato", "Como una 'k'", "Es muda"),
                     explanationEs = "Por evolución histórica del genitivo masculino (-ого/-его), la 'г' en 'сего́дня' suena siempre [v].",

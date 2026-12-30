@@ -149,12 +149,13 @@ data class GrammarChallengeSpec(
     val id: String,
     val unitId: String,
     val promptEs: String,
-    val russianTemplate: String,
+    val russianTemplate: String = "",
     val correctAnswer: String,
     val acceptedAnswers: List<String> = emptyList(),
     val distractors: List<String>,
     val explanationEs: String,
-    val audioPhraseRu: String,
+    val audioPhraseRu: String = "",
+    val showAudioBeforeAnswer: Boolean = false,
     val sourceIds: List<String>
 )
 

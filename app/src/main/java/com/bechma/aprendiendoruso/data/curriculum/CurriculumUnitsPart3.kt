@@ -544,11 +544,11 @@ object CurriculumUnitsPart3 {
                 GrammarChallengeSpec(
                     id = "gc13_4", unitId = "u13_motion_and_six_cases",
                     promptEs = "Repaso de los 6 casos: ¿qué caso responde a «Кому́? Чему́?» (destinatario, gustos y edad)?",
-                    russianTemplate = "Кому́? Чему́? → Caso ___",
+                    russianTemplate = "",
                     correctAnswer = "Dativo (Да́тельный)",
                     distractors = listOf("Genitivo (Роди́тельный)", "Instrumental (Твори́тельный)", "Prepositivo (Предло́жный)"),
                     explanationEs = "El Caso Dativo responde a Кому́?/Чему́? y se usa en 'Мне нра́вится' y 'Мне 25 лет'.",
-                    audioPhraseRu = "Дательный падеж",
+                    audioPhraseRu = "",
                     sourceIds = a2GramRefs
                 )
             ),

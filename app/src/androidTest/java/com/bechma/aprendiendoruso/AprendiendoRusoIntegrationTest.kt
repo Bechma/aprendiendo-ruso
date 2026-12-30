@@ -529,7 +529,7 @@ class AprendiendoRusoIntegrationTest {
     }
 
     @Test
-    fun russianKeyboardDisabledShowsToastWarningInWritingChallengeAndFreeLab() {
+    fun russianKeyboardDisabledShowsToastWarningInWritingChallenge() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
 
         // Caso negativo: deshabilitar realmente el teclado ruso en el emulador
@@ -537,7 +537,7 @@ class AprendiendoRusoIntegrationTest {
         assertFalse(RussianKeyboardDetector.hasRussianKeyboardEnabled(context))
         RussianKeyboardDetector.resetDiagnosticsForTest()
 
-        // 1) Abrir Taller de Escritura Cirílica -> debe disparar el Toast de recomendación
+        // Abrir Taller de Escritura Cirílica -> debe disparar el Toast de recomendación
         composeRule.onNodeWithText("Retos").performClick()
         composeRule.onNodeWithText("Taller de Escritura Cirílica").performClick()
         composeRule.waitUntil(timeoutMillis = 5_000) {
@@ -550,16 +550,6 @@ class AprendiendoRusoIntegrationTest {
             RussianKeyboardDetector.MISSING_KEYBOARD_TOAST_MESSAGE,
             RussianKeyboardDetector.lastWarningMessage
         )
-
-        // 2) Salir y abrir Cirílico -> Pizarra libre -> también debe avisar si sigue deshabilitado
-        composeRule.onNodeWithContentDescription("Salir").performClick()
-        composeRule.onNodeWithText("Cirílico").performClick()
-        composeRule.onAllNodes(tabContentScrollMatcher)[1].performScrollToNode(hasText("Pizarra libre"))
-        composeRule.onNodeWithText("Pizarra libre").performClick()
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            RussianKeyboardDetector.lastWarningShownCount >= 2
-        }
-        assertEquals(2, RussianKeyboardDetector.lastWarningShownCount)
     }
 
     @Test
@@ -719,7 +709,10 @@ class AprendiendoRusoIntegrationTest {
 
         // Arrastrar a la izquierda: Ruta -> Cirílico
         composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeLeft() }
-        composeRule.onNodeWithText("Laboratorio Cirílico (33 letras)").assertIsDisplayed()
+        composeRule.onNodeWithText("Todas (33)").assertIsDisplayed()
+        assertEquals(0, composeRule.onAllNodesWithText("Laboratorio Cirílico", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Pulsa cualquier letra", substring = true).fetchSemanticsNodes().size)
+        assertEquals(0, composeRule.onAllNodesWithText("Pizarra libre", substring = true).fetchSemanticsNodes().size)
 
         // Arrastrar a la izquierda: Cirílico -> Retos
         composeRule.onNodeWithTag("main_tab_pager").performTouchInput { swipeLeft() }
